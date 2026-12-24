@@ -1,0 +1,17 @@
+{
+ "name": "DM Market",
+ "short_name": "DM Market",
+ "lang": "tr",
+ "start_url": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0d5556",
+ "theme_color": "#0d5556",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
