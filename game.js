@@ -1,6 +1,14 @@
 {
 const $ = i => document.getElementById(i), im = (n, a = '', c = '') => `<img src="img/${n}.webp" alt="${a}"${c && ` class="${c}"`}>`;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = t => new Promise(r => setTimeout(r, t));
+// ---------- dil: seçim yoksa cihazın dili; metinler $t('Türkçe', 'English') ile yazılır ----------
+const KEY = 'raf-ustasi-1', LANG = (() => { let l; try { l = (JSON.parse(localStorage.getItem(KEY)) || {}).lang; } catch {} return l || (/^tr/i.test(navigator.language || '') ? 'tr' : 'en'); })(), $t = (tr, en) => LANG === 'tr' ? tr : en;
+document.documentElement.lang = LANG;
+if (LANG !== 'tr') {
+  const A = { 'Marketçi fare': 'Shopkeeper', 'Para, mağazayı aç': 'Coins, open the store', 'Yıldız': 'Stars', 'Ayarlar': 'Settings', 'Harita': 'Map', 'Mağaza': 'Store', 'Günlük hediye': 'Daily gift', 'Görevler': 'Quests', 'Ana menü': 'Main menu', 'Para': 'Coins', 'Markete dön': 'Back to shop', 'Durdur': 'Pause', 'Süre': 'Time', 'Maskot': 'Mascot' };
+  document.querySelectorAll('[aria-label],[alt]').forEach(e => ['aria-label', 'alt'].forEach(k => { const v = A[e.getAttribute(k)]; if (v) e.setAttribute(k, v); }));
+  document.querySelector('#shop2 h1').textContent = 'Store'; [['bHint', 'Hint'], ['bMag', 'Magnet'], ['bShuf', 'Shuffle']].forEach(([i, t]) => { $(i).childNodes[1].data = t; });
+}
 // ---------- içerik: yeni ürün, reyon, müşteri veya mekân eklemek için burayı düzenle ----------
 const BASE = ['elma', 'sut', 'ekmek', 'muz', 'yumurta', 'havuc', 'peynir', 'meyvesuyu'];
 // ---------- EKONOMİ: her fiyat ve ödül buradan çıkar ----------
@@ -10,41 +18,41 @@ const B = n => Math.round(n * 20) * 5;
 const PAY = { match: 1, star: 15, tipFast: 3, tipSlow: 2, custMax: 10, hard: 2, dep: .02, replay: .5 };
 const REVIVE = B(.7), QUEST = B(.35), DAYS = [.1, .2, .3, .4, .5, .6, 1].map(B);
 const DEPTS = [
-  { id: 'manav', n: 'Manav', p: B(1), it: ['uzum', 'karpuz', 'misir', 'brokoli'] },
-  { id: 'firin', n: 'Fırın', p: B(2), it: ['kruvasan', 'simit', 'donut', 'kurabiye'] },
-  { id: 'kahvalti', n: 'Kahvaltı', p: B(3), it: ['bal', 'tereyagi', 'konserve', 'krep'] },
-  { id: 'dondurma', n: 'Tatlı', p: B(4), it: ['dondurma', 'kulah', 'buzlu', 'pasta'] },
-  { id: 'atistir', n: 'Atıştırmalık', p: B(5), it: ['patlamis', 'cikolata', 'seker', 'lolipop'] },
-  { id: 'temizlik', n: 'Temizlik', p: B(6), it: ['sabun', 'sunger', 'kagit', 'losyon'] }];
+  { id: 'manav', n: $t('Manav', 'Greengrocer'), p: B(1), it: ['uzum', 'karpuz', 'misir', 'brokoli'] },
+  { id: 'firin', n: $t('Fırın', 'Bakery'), p: B(2), it: ['kruvasan', 'simit', 'donut', 'kurabiye'] },
+  { id: 'kahvalti', n: $t('Kahvaltı', 'Breakfast'), p: B(3), it: ['bal', 'tereyagi', 'konserve', 'krep'] },
+  { id: 'dondurma', n: $t('Tatlı', 'Desserts'), p: B(4), it: ['dondurma', 'kulah', 'buzlu', 'pasta'] },
+  { id: 'atistir', n: $t('Atıştırmalık', 'Snacks'), p: B(5), it: ['patlamis', 'cikolata', 'seker', 'lolipop'] },
+  { id: 'temizlik', n: $t('Temizlik', 'Cleaning'), p: B(6), it: ['sabun', 'sunger', 'kagit', 'losyon'] }];
 const POS = {"manav":[[22.53,43.6],[38.74,43.6],[31.02,40.18],[17.93,48.52],[43.96,37.17]],"firin":[[61.26,43.6],[77.47,43.6],[68.98,40.18],[56.04,48.52],[82.06,37.17]],"kahvalti":[[18.06,51.15],[36.91,51.15],[28.0,47.01],[12.82,56.71],[43.0,43.55]],"dondurma":[[63.09,51.15],[81.94,51.15],[72.0,47.01],[57.0,56.71],[87.18,43.55]],"atistir":[[11.86,61.62],[34.37,61.62],[23.85,56.43],[5.76,68.01],[41.67,52.35]],"temizlik":[[65.63,61.62],[88.14,61.62],[76.15,56.43],[58.33,68.01],[94.23,52.35]]}, DESK = 72.11;
-const ZONES = [['bakkal', 'Mahalle Bakkalı', 'dust'], ['firin', 'Taş Fırın', 'spark'], ['sahil', 'Sahil Büfesi', 'gull'], ['buz', 'Buz Deposu', 'snow'], ['gece', 'Gece Pazarı', 'twink'], ['uzay', 'Uzay Marketi', 'meteor']];
+const ZONES = [['bakkal', $t('Mahalle Bakkalı', 'Corner Shop'), 'dust'], ['firin', $t('Taş Fırın', 'Stone Bakery'), 'spark'], ['sahil', $t('Sahil Büfesi', 'Beach Kiosk'), 'gull'], ['buz', $t('Buz Deposu', 'Ice Depot'), 'snow'], ['gece', $t('Gece Pazarı', 'Night Market'), 'twink'], ['uzay', $t('Uzay Marketi', 'Space Market'), 'meteor']];
 const WHO = ['kedi', 'kopek', 'panda', 'tavsan', 'tilki', 'koala', 'aslan', 'kaplan', 'inek', 'ayi', 'maymun', 'kurbaga', 'civciv'];
-const QUESTS = [{ k: 'match', n: 40, t: '40 üçlü topla', r: QUEST, i: 'elma' }, { k: 'win', n: 3, t: '3 bölüm bitir', r: QUEST, i: 'trophy' }, { k: 'box', n: 4, t: '4 sürpriz kutu aç', r: QUEST, i: 'box' }, { k: 'combo', n: 2, t: '2 kez 4’lü seri yap', r: QUEST, i: 'fire' }, { k: 'star', n: 6, t: '6 yıldız kazan', r: QUEST, i: 'star' }, { k: 'cust', n: 10, t: '10 müşteriyi sevindir', r: QUEST, i: 'bell' }];
-const BST = { hint: ['bHint', B(.3)], mag: ['bMag', B(.6)], shuf: ['bShuf', B(.4)], frz: ['bFrz', B(.4)] }, WORD = ['', '', 'Güzel!', 'Harika!', 'Süper!', 'Müthiş!', 'Efsane!'];
+const QUESTS = [{ k: 'match', n: 40, t: $t('40 üçlü topla', 'Make 40 matches'), r: QUEST, i: 'elma' }, { k: 'win', n: 3, t: $t('3 bölüm bitir', 'Finish 3 levels'), r: QUEST, i: 'trophy' }, { k: 'box', n: 4, t: $t('4 sürpriz kutu aç', 'Open 4 mystery boxes'), r: QUEST, i: 'box' }, { k: 'combo', n: 2, t: $t('2 kez 4’lü seri yap', 'Reach a 4x streak twice'), r: QUEST, i: 'fire' }, { k: 'star', n: 6, t: $t('6 yıldız kazan', 'Earn 6 stars'), r: QUEST, i: 'star' }, { k: 'cust', n: 10, t: $t('10 müşteriyi sevindir', 'Serve 10 customers'), r: QUEST, i: 'bell' }];
+const BST = { hint: ['bHint', B(.3)], mag: ['bMag', B(.6)], shuf: ['bShuf', B(.4)], frz: ['bFrz', B(.4)] }, WORD = ['', '', $t('Güzel!', 'Nice!'), $t('Harika!', 'Great!'), $t('Süper!', 'Super!'), $t('Müthiş!', 'Amazing!'), $t('Efsane!', 'Legendary!')];
 // Mağaza: yalnızca oyun parasıyla. Fiyat veya ürün eklemek için bu listeleri düzenle.
-const GOODS = [['hint', 'bulb', 'İpucu', 'En iyi hamleyi gösterir', B(.3)], ['mag', 'magnet', 'Mıknatıs', 'Bir üçlüyü anında toplar', B(.6)], ['shuf', 'shuffle', 'Karıştır', 'Rafları yeniden dizer', B(.4)], ['frz', 'foot', 'Ek hamle', '+3 hamle, süreli bölümde 20 sn dondurma', B(.4)], ['jok', 'joker', 'Başlangıç jokeri', 'Bölüme bir jokerle başlarsın', B(.8)], ['kal', 'shield', 'Seri kalkanı', 'Kaybedince galibiyet serini bir kez korur', B(1)]];
+const GOODS = [['hint', 'bulb', $t('İpucu', 'Hint'), $t('En iyi hamleyi gösterir', 'Shows a good move'), B(.3)], ['mag', 'magnet', $t('Mıknatıs', 'Magnet'), $t('Bir üçlüyü anında toplar', 'Clears one match instantly'), B(.6)], ['shuf', 'shuffle', $t('Karıştır', 'Shuffle'), $t('Rafları yeniden dizer', 'Rearranges the shelves'), B(.4)], ['frz', 'foot', $t('Ek hamle', 'Extra moves'), $t('+3 hamle, süreli bölümde 20 sn dondurma', '+3 moves, or a 20 sec freeze in timed levels'), B(.4)], ['jok', 'joker', $t('Başlangıç jokeri', 'Starting joker'), $t('Bölüme bir jokerle başlarsın', 'Start a level with a joker'), B(.8)], ['kal', 'shield', $t('Seri kalkanı', 'Streak shield'), $t('Kaybedince galibiyet serini bir kez korur', 'Saves your win streak once when you lose'), B(1)]];
 // paket fiyatı = içindekilerin toplamı eksi indirim
-const PACKS = [['Başlangıç paketi', { hint: 2, mag: 1, shuf: 1, frz: 1 }, .2], ['Usta paketi', { hint: 5, mag: 3, shuf: 3, frz: 3, jok: 2 }, .3]].map(([t, o, off]) => [t, o, Math.round(Object.entries(o).reduce((a, [k, v]) => a + v * GOODS.find(g => g[0] === k)[4], 0) * (1 - off) / 5) * 5, off]);
+const PACKS = [[$t('Başlangıç paketi', 'Starter pack'), { hint: 2, mag: 1, shuf: 1, frz: 1 }, .2], [$t('Usta paketi', 'Master pack'), { hint: 5, mag: 3, shuf: 3, frz: 3, jok: 2 }, .3]].map(([t, o, off]) => [t, o, Math.round(Object.entries(o).reduce((a, [k, v]) => a + v * GOODS.find(g => g[0] === k)[4], 0) * (1 - off) / 5) * 5, off]);
 const DECO = {
-  mas: ['Maskot', [['hamster', 'Fare', 0], ['kedi', 'Kedi', B(3)], ['tavsan', 'Tavşan', B(4)], ['panda', 'Panda', B(5)], ['tilki', 'Tilki', B(6)], ['koala', 'Koala', B(8)], ['kaplan', 'Kaplan', B(10)], ['aslan', 'Aslan', B(12)]]],
-  tema: ['Market teması', [['klasik', 'Klasik', 0], ['seker', 'Şeker', B(6)], ['okyanus', 'Okyanus', B(9)], ['luks', 'Lüks', B(15)]]],
-  fx: ['Patlama efekti', [['konfeti', 'Konfeti', 0], ['balon', 'Baloncuk', B(3)], ['kalp', 'Kalp', B(4)], ['star', 'Yıldız', B(5)]]] };
+  mas: [$t('Maskot', 'Mascot'), [['hamster', $t('Fare', 'Mouse'), 0], ['kedi', $t('Kedi', 'Cat'), B(3)], ['tavsan', $t('Tavşan', 'Rabbit'), B(4)], ['panda', $t('Panda', 'Panda'), B(5)], ['tilki', $t('Tilki', 'Fox'), B(6)], ['koala', $t('Koala', 'Koala'), B(8)], ['kaplan', $t('Kaplan', 'Tiger'), B(10)], ['aslan', $t('Aslan', 'Lion'), B(12)]]],
+  tema: [$t('Market teması', 'Shop theme'), [['klasik', $t('Klasik', 'Classic'), 0], ['seker', $t('Şeker', 'Candy'), B(6)], ['okyanus', $t('Okyanus', 'Ocean'), B(9)], ['luks', $t('Lüks', 'Luxury'), B(15)]]],
+  fx: [$t('Patlama efekti', 'Match effect'), [['konfeti', $t('Konfeti', 'Confetti'), 0], ['balon', $t('Baloncuk', 'Bubbles'), B(3)], ['kalp', $t('Kalp', 'Hearts'), B(4)], ['star', $t('Yıldız', 'Stars'), B(5)]]] };
 // Maskot özellikleri. p: her üçlüde çıkma şansı, max: bölüm başına en çok kaç kez. p yoksa özellik hep açık.
 const POWER = {
-  hamster: { n: 'Peynir avcısı', d: '+10 para bulur', p: .04, max: 1 },
-  kedi: { n: 'Çevik pati', d: '+2 hamle veya +10 saniye verir', p: .05, max: 1 },
-  tavsan: { n: 'Zaman zıplayışı', d: '+20 saniye veya +3 hamle verir', p: .04, max: 1 },
-  panda: { n: 'Huzur', d: 'Müşteriler 4 hamle daha sabırlı bekler' },
-  tilki: { n: 'Kurnaz joker', d: 'Rafa bir joker bırakır', p: .08, max: 2 },
-  koala: { n: 'Sıkı tutunuş', d: 'Bölüme +1 hamle veya +5 saniyeyle başlarsın, seri de 4 hamle sürer' },
-  kaplan: { n: 'Pençe', d: 'Bir engeli kırar, +3 hamle veya +15 saniye verir', p: .1, max: 2 },
-  aslan: { n: 'Kral hazinesi', d: '+40 para yağdırır', p: .04, max: 1 } };
-const powTxt = k => { const q = POWER[k]; return q.p ? `Her üçlüde %${Math.round(q.p * 100)} şansla ${q.d[0].toLowerCase() + q.d.slice(1)}. Bölümde en çok ${q.max} kez.` : q.d + '. Hep açık.'; }, masName = k => DECO.mas[1].find(x => x[0] === k)[1];
+  hamster: { n: $t('Peynir avcısı', 'Cheese hunter'), d: $t('+10 para bulur', 'finds +10 coins'), p: .04, max: 1 },
+  kedi: { n: $t('Çevik pati', 'Quick paws'), d: $t('+2 hamle veya +10 saniye verir', 'gives +2 moves or +10 seconds'), p: .05, max: 1 },
+  tavsan: { n: $t('Zaman zıplayışı', 'Time hop'), d: $t('+20 saniye veya +3 hamle verir', 'gives +20 seconds or +3 moves'), p: .04, max: 1 },
+  panda: { n: $t('Huzur', 'Calm'), d: $t('Müşteriler 4 hamle daha sabırlı bekler', 'Customers wait 4 moves longer') },
+  tilki: { n: $t('Kurnaz joker', 'Sly joker'), d: $t('Rafa bir joker bırakır', 'drops a joker on a shelf'), p: .08, max: 2 },
+  koala: { n: $t('Sıkı tutunuş', 'Tight grip'), d: $t('Bölüme +1 hamle veya +5 saniyeyle başlarsın, seri de 4 hamle sürer', 'Start levels with +1 move or +5 seconds, and streaks last 4 moves') },
+  kaplan: { n: $t('Pençe', 'Claw'), d: $t('Bir engeli kırar, +3 hamle veya +15 saniye verir', 'breaks an obstacle and gives +3 moves or +15 seconds'), p: .1, max: 2 },
+  aslan: { n: $t('Kral hazinesi', 'Royal treasure'), d: $t('+40 para yağdırır', 'rains +40 coins'), p: .04, max: 1 } };
+const powTxt = k => { const q = POWER[k]; return q.p ? $t(`Her üçlüde %${Math.round(q.p * 100)} şansla ${q.d[0].toLowerCase() + q.d.slice(1)}. Bölümde en çok ${q.max} kez.`, `${Math.round(q.p * 100)}% chance per match: ${q.d}. Up to ${q.max === 1 ? 'once' : 'twice'} per level.`) : $t(q.d + '. Hep açık.', q.d + '. Always on.'); }, masName = k => DECO.mas[1].find(x => x[0] === k)[1];
 const is = k => S.use.mas === k, comboLim = () => is('koala') ? 4 : 3;
 const zone = l => Math.floor((l - 1) / 10) % 6;
 
 // ---------- kayıt ----------
-const KEY = 'raf-ustasi-1', day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const S = Object.assign({ lvl: 1, coins: 0, b: {}, dep: {}, snd: true, mus: true, vib: true, gift: '', streak: 0, q: null, seen: {}, st: {}, ws: 0, own: {}, use: {}, deal: '', run: null }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 if (S.run && S.run.v !== 2) S.run = null; // eski kuralların yarım bölümü
 S.b = Object.assign({ hint: 3, mag: 2, shuf: 2, frz: 2, jok: 0, kal: 0 }, S.b);
@@ -91,13 +99,13 @@ function progress() {
   const l = S.lvl, z = zone(l), i = (l - 1) % 10, base = l - i;
   $('zones').innerHTML = ZONES.map(([k], n) => `<span class="${n < z ? 'ok' : n === z ? 'now' : 'no'}" style="background-image:url(art/bg_${k}.webp)">${n < z ? TICK : n > z ? im('lock') : ''}</span>${n < 5 ? `<i><u style="width:${n < z ? 100 : n === z ? i * 10 : 0}%"></u></i>` : ''}`).join('');
   $('dots').innerHTML = Array.from({ length: 10 }, (_, n) => `<span class="${n < i ? 'ok' : n === i ? 'now' : 'no'} ${(base + n) % 5 === 0 && base + n > 9 ? 'hard' : ''}">${n < i ? TICK : n === i ? im(S.use.mas) : (base + n) % 5 === 0 && base + n > 9 ? im('fire') : ''}</span>`).join('');
-  $('way').setAttribute('aria-label', `${ZONES[z][1]}, 10 durağın ${i + 1}. durağındasın. Haritayı aç`);
+  $('way').setAttribute('aria-label', $t(`${ZONES[z][1]}, 10 durağın ${i + 1}. durağındasın. Haritayı aç`, `${ZONES[z][1]}, stop ${i + 1} of 10. Open the map`));
 }
 const TICK = '<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const lerp = (a, b, t) => a + (b - a) * t;
 function home() {
   G = null; show('home'); $('coins').textContent = S.coins; $('stars').textContent = starSum(); Snd.theme(0);
-  const l = S.run ? S.run.level : S.lvl; $('play').firstChild.data = S.run ? 'Devam et' : 'Oyna'; $('play').style.fontSize = S.run ? '25px' : ''; $('lv').textContent = `Bölüm ${l}`;
+  const l = S.run ? S.run.level : S.lvl; $('play').firstChild.data = S.run ? $t('Devam et', 'Continue') : $t('Oyna', 'Play'); $('play').style.fontSize = S.run ? '25px' : ''; $('lv').textContent = $t(`Bölüm ${l}`, `Level ${l}`);
   $('play').className = 'btn ' + (Engine.config(l).hard ? 'red' : 'green');
   progress();
   $('bGift').classList.toggle('dot', S.gift !== day()); $('bQuest').classList.toggle('dot', quests().some(q => !q.c && q.p >= QUESTS[q.i].n));
@@ -110,40 +118,41 @@ function home() {
     return `<button class="dep ${lv ? '' : 'off'} ${c && S.coins >= c ? 'can' : ''}" data-d="${d.id}" aria-label="${d.n}" style="left:${x0}%;top:${y0}%;width:${bw}%;height:${bh}%;z-index:${k >> 1}">${d.it.slice(0, n).map((t, i) => `<img class="p" src="img/${t}.webp" alt="" style="left:${X(n < 2 ? (a[0] + b[0]) / 2 : lerp(a[0] - 1, b[0] + 1, i / (n - 1)))};top:${Y(a[1])};width:${w / bw * (n > 3 ? 40 : 44)}%">`).join('')}<b style="left:${X(s[0])};top:${Y(s[1])}">${d.n}${lv ? im('star').repeat(lv) : im('coin') + c}</b></button>`; }).join('');
 }
 $('deps').onclick = e => { const b = e.target.closest('.dep'); if (!b) return; Snd.tap(); const d = DEPTS.find(x => x.id === b.dataset.d), l = S.dep[d.id] || 0, c = depCost(d);
-  dlg(d.n, `<div class="sts" style="grid-template-columns:repeat(4,1fr);margin-top:14px">${d.it.map(i => `<div>${im(i)}</div>`).join('')}</div><p>${l ? `Reyon ${l}. seviyede. ` : 'Bu 4 ürün raflara eklenir. '}${c ? 'Her seviye bölüm kazancını %2 artırır.' : 'En üst seviyeye ulaştın.'}</p>`, [c && [(l ? 'Büyüt' : 'Reyonu aç') + cost(c), () => { S.coins -= c; S.dep[d.id] = l + 1; save(); close(); home(); Snd.win(); burst(...mid(document.querySelector(`[data-d=${d.id}]`)), 46, 9, 1); }, 'green', S.coins < c], ['Kapat', close, 'plain']]); };
+  dlg(d.n, `<div class="sts" style="grid-template-columns:repeat(4,1fr);margin-top:14px">${d.it.map(i => `<div>${im(i)}</div>`).join('')}</div><p>${l ? $t(`Reyon ${l}. seviyede. `, `Tier ${l}. `) : $t('Bu 4 ürün raflara eklenir. ', 'Adds these 4 items to the shelves. ')}${c ? $t('Her seviye bölüm kazancını %2 artırır.', 'Each tier raises level earnings by 2%.') : $t('En üst seviyeye ulaştın.', 'You reached the top tier.')}</p>`, [c && [(l ? $t('Büyüt', 'Upgrade') : $t('Reyonu aç', 'Open department')) + cost(c), () => { S.coins -= c; S.dep[d.id] = l + 1; save(); close(); home(); Snd.win(); burst(...mid(document.querySelector(`[data-d=${d.id}]`)), 46, 9, 1); }, 'green', S.coins < c], [$t('Kapat', 'Close'), close, 'plain']]); };
 $('play').onclick = () => { Snd.tap(); S.run ? wipe(() => start(S.run.level)) : pre(S.lvl); };
-function settings(game) { dlg(game ? 'Mola' : 'Ayarlar', `<div style="height:14px"></div>${[['mus', 'music', 'Müzik'], ['snd', 'sound', 'Ses efektleri'], ['vib', 'vib', 'Titreşim']].map(([k, i, t]) => `<button class="set ${S[k] ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${S[k]}">${im(i)}${t}</button>`).join('')}`,
-  game ? [['Devam et', close, 'green'], [S.ws && G.level === S.lvl ? `Baştan başla (${S.b.kal ? 'kalkan harcanır' : 'seri biter'})` : 'Baştan başla', () => { close(); breakStreak(G.level); wipe(() => start(G.level, true)); }, 'plain'], ['Markete dön', () => { close(); save(); wipe(home); }, 'plain']] : [['Tamam', close, 'green'], ['İlerlemeyi sıfırla', resetAsk, 'lnk'], ['Lisanslar', lic, 'lnk']]);
+function settings(game) { dlg(game ? $t('Mola', 'Paused') : $t('Ayarlar', 'Settings'), `<div style="height:14px"></div>${game ? '' : `<div class="lang" role="radiogroup" aria-label="Dil / Language">${[['tr', 'Türkçe'], ['en', 'English']].map(([k, n]) => `<button class="${LANG === k ? 'on' : ''}" role="radio" aria-checked="${LANG === k}" data-l="${k}">${n}</button>`).join('')}</div>`}${[['mus', 'music', $t('Müzik', 'Music')], ['snd', 'sound', $t('Ses efektleri', 'Sound effects')], ['vib', 'vib', $t('Titreşim', 'Vibration')]].map(([k, i, t]) => `<button class="set ${S[k] ? 'on' : ''}" data-k="${k}" role="switch" aria-checked="${S[k]}">${im(i)}${t}</button>`).join('')}`,
+  game ? [[$t('Devam et', 'Continue'), close, 'green'], [S.ws && G.level === S.lvl ? $t(`Baştan başla (${S.b.kal ? 'kalkan harcanır' : 'seri biter'})`, `Restart (${S.b.kal ? 'uses your shield' : 'ends your streak'})`) : $t('Baştan başla', 'Restart'), () => { close(); breakStreak(G.level); wipe(() => start(G.level, true)); }, 'plain'], [$t('Markete dön', 'Back to shop'), () => { close(); save(); wipe(home); }, 'plain']] : [[$t('Tamam', 'OK'), close, 'green'], [$t('İlerlemeyi sıfırla', 'Reset progress'), resetAsk, 'lnk'], [$t('Lisanslar', 'Licenses'), lic, 'lnk']]);
+  $('box').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (b.dataset.l === LANG) return; Snd.tap(); S.lang = b.dataset.l; save(); wipe(() => location.reload()); });
   $('box').querySelectorAll('.set').forEach(b => b.onclick = () => { S[b.dataset.k] = !S[b.dataset.k]; b.classList.toggle('on', S[b.dataset.k]); b.setAttribute('aria-checked', S[b.dataset.k]); save(); Snd.set(S.snd, S.mus); Snd.tap(); buzz(30); }); }
 // her şeyi siler; yalnızca müzik, ses ve titreşim tercihi kalır
-function resetAsk() { dlg('Emin misin?', `<img class="big" style="margin-top:16px" src="img/sad.webp" alt=""><p>Bölüm ${S.lvl}, ${S.coins} para, ${starSum()} yıldız ve aldığın her şey silinir. Bu geri alınamaz.</p>`, [['Vazgeç', close, 'green'], ['Evet, sıfırla', () => { close(); wipe(() => {
+function resetAsk() { dlg($t('Emin misin?', 'Are you sure?'), `<img class="big" style="margin-top:16px" src="img/sad.webp" alt="">${$t(`<p>Bölüm ${S.lvl}, ${S.coins} para, ${starSum()} yıldız ve aldığın her şey silinir. Bu geri alınamaz.</p>`, `<p>Level ${S.lvl}, ${S.coins} coins, ${starSum()} stars and everything you bought will be deleted. This cannot be undone.</p>`)}`, [[$t('Vazgeç', 'Cancel'), close, 'green'], [$t('Evet, sıfırla', 'Yes, reset'), () => { close(); wipe(() => {
   const b = { hint: 3, mag: 2, shuf: 2, frz: 2, jok: 0, kal: 0 }; Object.assign(S, { lvl: 1, coins: 0, b, dep: {}, gift: '', streak: 0, q: null, seen: {}, st: {}, ws: 0, own: {}, use: { mas: 'hamster', tema: 'klasik', fx: 'konfeti' }, deal: '', inc: [], run: null }); save(); start(1); }); }, 'red']]); }
-$('mouse').onclick = () => { Snd.tap(); dlg(masName(S.use.mas), `<img class="big" style="margin-top:16px" src="img/${S.use.mas}.webp" alt=""><p><b>${POWER[S.use.mas].n}</b><br>${powTxt(S.use.mas)}</p>`, [['Tamam', close, 'green'], ['Diğer maskotlar', () => { close(); wipe(() => shop('mas')); }, 'plain']]); };
+$('mouse').onclick = () => { Snd.tap(); dlg(masName(S.use.mas), `<img class="big" style="margin-top:16px" src="img/${S.use.mas}.webp" alt=""><p><b>${POWER[S.use.mas].n}</b><br>${powTxt(S.use.mas)}</p>`, [[$t('Tamam', 'OK'), close, 'green'], [$t('Diğer maskotlar', 'Other mascots'), () => { close(); wipe(() => shop('mas')); }, 'plain']]); };
 $('bSet').onclick = () => { Snd.tap(); settings(); };
 $('bGift').onclick = () => { Snd.tap(); const got = S.gift === day(), y = new Date(); y.setDate(y.getDate() - 1); const n = got ? S.streak : S.gift === day(y) ? S.streak + 1 : 1, pos = (n - 1) % 7, c = DAYS[pos], k = ['hint', 'mag', 'shuf', 'frz'][n % 4];
-  const row = `<div class="days">${[0, 1, 2, 3, 4, 5, 6].map(i => `<div class="${i < pos || (got && i === pos) ? 'on' : i === pos ? 'now' : ''}">${i + 1}. gün${im(i === 6 ? 'gift' : 'coin')}${DAYS[i]}</div>`).join('')}</div>`;
-  if (got) return dlg('Günlük hediye', `${row}<p>Bugünkünü aldın, yarın yenisi var.</p>`, [['Tamam', close, 'green']]);
-  dlg('Günlük hediye', `${row}<div class="gain">${im('coin')}${c} ${im({ hint: 'bulb', mag: 'magnet', shuf: 'shuffle', frz: 'hourglass' }[k])}1</div>`, [['Al', () => { S.gift = day(); S.streak = n; S.coins += c; S.b[k]++; save(); close(); const f = mid($('stage')); home(); $('coins').textContent = S.coins - c; coins(f[0], innerHeight / 2, $('coins'), 10, () => $('coins').textContent = S.coins); }, 'green']]); };
-function questDlg() { dlg('Günün görevleri', `<div style="height:14px"></div>${quests().map((q, i) => { const Q = QUESTS[q.i]; return `<div class="q">${im(Q.i)}<span>${Q.t}</span><span class="bar"><i style="width:${q.p / Q.n * 100}%"></i><b>${q.p}/${Q.n}</b></span><button class="btn green" data-q="${i}" ${q.c || q.p < Q.n ? 'disabled' : ''}>${q.c ? 'Alındı' : `<span class="c" style="margin:0">${im('coin')}${Q.r}</span>`}</button></div>`; }).join('')}`, [['Kapat', close, 'plain']]);
+  const row = `<div class="days">${[0, 1, 2, 3, 4, 5, 6].map(i => `<div class="${i < pos || (got && i === pos) ? 'on' : i === pos ? 'now' : ''}">${$t(`${i + 1}. gün`, `Day ${i + 1}`)}${im(i === 6 ? 'gift' : 'coin')}${DAYS[i]}</div>`).join('')}</div>`;
+  if (got) return dlg($t('Günlük hediye', 'Daily gift'), `${row}${$t(`<p>Bugünkünü aldın, yarın yenisi var.</p>`, `<p>You got today’s gift. Come back tomorrow for a new one.</p>`)}`, [[$t('Tamam', 'OK'), close, 'green']]);
+  dlg($t('Günlük hediye', 'Daily gift'), `${row}<div class="gain">${im('coin')}${c} ${im({ hint: 'bulb', mag: 'magnet', shuf: 'shuffle', frz: 'hourglass' }[k])}1</div>`, [[$t('Al', 'Collect'), () => { S.gift = day(); S.streak = n; S.coins += c; S.b[k]++; save(); close(); const f = mid($('stage')); home(); $('coins').textContent = S.coins - c; coins(f[0], innerHeight / 2, $('coins'), 10, () => $('coins').textContent = S.coins); }, 'green']]); };
+function questDlg() { dlg($t('Günün görevleri', 'Daily quests'), `<div style="height:14px"></div>${quests().map((q, i) => { const Q = QUESTS[q.i]; return `<div class="q">${im(Q.i)}<span>${Q.t}</span><span class="bar"><i style="width:${q.p / Q.n * 100}%"></i><b>${q.p}/${Q.n}</b></span><button class="btn green" data-q="${i}" ${q.c || q.p < Q.n ? 'disabled' : ''}>${q.c ? $t('Alındı', 'Claimed') : `<span class="c" style="margin:0">${im('coin')}${Q.r}</span>`}</button></div>`; }).join('')}`, [[$t('Kapat', 'Close'), close, 'plain']]);
   $('box').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const q = quests()[b.dataset.q]; q.c = true; S.coins += QUESTS[q.i].r; save(); burst(...mid(b), 24, 6, 1); Snd.coin(); home(); questDlg(); }); }
 $('bQuest').onclick = () => { Snd.tap(); questDlg(); };
-function lic() { fetch('lisanslar.txt').then(r => r.text()).then(t => { dlg('Lisanslar', '<pre></pre>', [['Kapat', close, 'plain']]); $('box').querySelector('pre').textContent = t; }).catch(() => {}); }
+function lic() { fetch($t('lisanslar.txt', 'licenses.txt')).then(r => r.text()).then(t => { dlg($t('Lisanslar', 'Licenses'), '<pre></pre>', [[$t('Kapat', 'Close'), close, 'plain']]); $('box').querySelector('pre').textContent = t; }).catch(() => {}); }
 
 // ---------- mağaza ----------
 let tab = 'yar';
 function shop(t) {
-  tab = t || tab; show('shop2'); $('sc').textContent = S.coins; $('tabs').innerHTML = [['yar', 'Yardımcılar'], ['mas', 'Maskot'], ['tema', 'Tema'], ['fx', 'Efekt']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+  tab = t || tab; show('shop2'); $('sc').textContent = S.coins; $('tabs').innerHTML = [['yar', $t('Yardımcılar', 'Boosters')], ['mas', $t('Maskot', 'Mascot')], ['tema', $t('Tema', 'Theme')], ['fx', $t('Efekt', 'Effect')]].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
   const buy = (c, a, off) => `<button class="btn ${S.coins >= c ? 'green' : 'plain'}" ${a} ${off ? 'disabled' : ''}>${off || `<span class="c" style="margin:0">${im('coin')}${c}</span>`}</button>`;
   let h = '';
   if (tab === 'yar') {
     const n = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), g = GOODS[n % 6], c = Math.round(g[4] * 2 * .6 / 5) * 5, got = S.deal === day();
-    h = `<div class="deal"><div class="art">${im(g[1])}<b>x2</b></div><div><h3>Günün fırsatı</h3><p>2 adet ${g[2]}, yüzde 40 indirimli</p></div>${buy(c, `data-deal="${g[0]}" data-c="${c}"`, got && 'Alındı')}</div>`
-      + PACKS.map(([t, o, c], i) => `<div class="pack"><h3>${t} <small>%${PACKS[i][3] * 100} indirimli</small></h3><div class="row">${Object.entries(o).map(([k, v]) => `<span>${im(GOODS.find(x => x[0] === k)[1])}<b>${v}</b></span>`).join('')}</div>${buy(c, `data-pack="${i}"`)}</div>`).join('')
+    h = `<div class="deal"><div class="art">${im(g[1])}<b>x2</b></div><div>${$t(`<h3>Günün fırsatı</h3><p>2 adet ${g[2]}, yüzde 40 indirimli</p>`, `<h3>Deal of the day</h3><p>2 × ${g[2]}, 40% off</p>`)}</div>${buy(c, `data-deal="${g[0]}" data-c="${c}"`, got && $t('Alındı', 'Claimed'))}</div>`
+      + PACKS.map(([t, o, c], i) => `<div class="pack"><h3>${t} <small>${$t(`%${PACKS[i][3] * 100} indirimli`, `${PACKS[i][3] * 100}% off`)}</small></h3><div class="row">${Object.entries(o).map(([k, v]) => `<span>${im(GOODS.find(x => x[0] === k)[1])}<b>${v}</b></span>`).join('')}</div>${buy(c, `data-pack="${i}"`)}</div>`).join('')
       + '<div class="grid">' + GOODS.map(([k, i, n, d, c]) => `<div class="card"><em>${S.b[k]}</em>${im(i)}<h3>${n}</h3><p>${d}</p>${buy(c, `data-one="${k}"`)}</div>`).join('') + '</div>';
-  } else h = `<div class="grid ${tab}">` + DECO[tab][1].map(([id, n, c]) => { const on = S.use[tab] === id, o = owns(tab, id); return `<div class="card ${on ? 'sel' : ''}">${tab === 'tema' ? `<i class="pv" style="background-image:url(${homeArt(id)})"></i>` : im(id)}<h3>${n}</h3>${tab === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}${o ? `<button class="btn ${on ? 'plain' : ''}" data-use="${id}" ${on ? 'disabled' : ''}>${on ? 'Seçili' : 'Seç'}</button>` : buy(c, `data-deco="${id}"`)}</div>`; }).join('') + '</div>';
+  } else h = `<div class="grid ${tab}">` + DECO[tab][1].map(([id, n, c]) => { const on = S.use[tab] === id, o = owns(tab, id); return `<div class="card ${on ? 'sel' : ''}">${tab === 'tema' ? `<i class="pv" style="background-image:url(${homeArt(id)})"></i>` : im(id)}<h3>${n}</h3>${tab === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}${o ? `<button class="btn ${on ? 'plain' : ''}" data-use="${id}" ${on ? 'disabled' : ''}>${on ? $t('Seçili', 'Selected') : $t('Seç', 'Select')}</button>` : buy(c, `data-deco="${id}"`)}</div>`; }).join('') + '</div>';
   $('shelf').innerHTML = h;
 }
-function spend(c, b) { if (S.coins < c) { Snd.bad(); dlg('Para yetmiyor', `<div class="gain" style="margin-top:16px">${im('coin')}${c - S.coins}</div><p>Bu kadar daha lazım. Senin kazancınla yaklaşık <b>${Math.max(1, Math.ceil((c - S.coins) / ((S.inc || [100]).reduce((a, b) => a + b, 0) / (S.inc || [100]).length)))} bölüm</b> eder.</p>`, [['Oynamaya git', () => { close(); wipe(home); }, 'green'], ['Kapat', close, 'lnk']]); return false; } S.coins -= c; const p = mid(b); burst(...p, 26, 7, 1); Snd.coin(); buzz(25); return true; }
+function spend(c, b) { if (S.coins < c) { Snd.bad(); dlg($t('Para yetmiyor', 'Not enough coins'), `<div class="gain" style="margin-top:16px">${im('coin')}${c - S.coins}</div>${$t(`<p>Bu kadar daha lazım. Senin kazancınla yaklaşık <b>`, `<p>That is how much you still need. At your pace, about <b>`)}${Math.max(1, Math.ceil((c - S.coins) / ((S.inc || [100]).reduce((a, b) => a + b, 0) / (S.inc || [100]).length)))}${$t(` bölüm</b> eder.</p>`, ` levels</b>.</p>`)}`, [[$t('Oynamaya git', 'Go play'), () => { close(); wipe(home); }, 'green'], [$t('Kapat', 'Close'), close, 'lnk']]); return false; } S.coins -= c; const p = mid(b); burst(...p, 26, 7, 1); Snd.coin(); buzz(25); return true; }
 $('tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { Snd.tap(); shop(b.dataset.t); $('shelf').scrollTop = 0; } };
 $('shelf').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.one) { if (spend(GOODS.find(x => x[0] === d.one)[4], b)) S.b[d.one]++; else return; }
@@ -151,7 +160,7 @@ $('shelf').onclick = e => { const b = e.target.closest('button'); if (!b || b.di
   else if (d.pack) { const p = PACKS[d.pack]; if (spend(p[2], b)) for (const k in p[1]) S.b[k] += p[1][k]; else return; }
   else if (d.use) { S.use[tab] = d.use; Snd.bell(); if (tab === 'fx') burst(...mid(b), 30, 8, 1); }
   else if (d.deco) { const [id, n, c] = DECO[tab][1].find(x => x[0] === d.deco); if (S.coins < c) return spend(c, b);
-    const k = tab; return dlg(n, `${k === 'tema' ? `<i class="pv big2" style="background-image:url(${homeArt(id)})"></i>` : `<img class="big" style="margin-top:16px" src="img/${id}.webp" alt="">`}${k === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}`, [['Satın al' + cost(c), () => { const x = $('box').querySelector('.btn'); if (!spend(c, x)) return; (S.own[k] = S.own[k] || []).push(id); S.use[k] = id; save(); close(); shop(); Snd.win(); }, 'green'], ['Vazgeç', close, 'plain']]); }
+    const k = tab; return dlg(n, `${k === 'tema' ? `<i class="pv big2" style="background-image:url(${homeArt(id)})"></i>` : `<img class="big" style="margin-top:16px" src="img/${id}.webp" alt="">`}${k === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}`, [[$t('Satın al', 'Buy') + cost(c), () => { const x = $('box').querySelector('.btn'); if (!spend(c, x)) return; (S.own[k] = S.own[k] || []).push(id); S.use[k] = id; save(); close(); shop(); Snd.win(); }, 'green'], [$t('Vazgeç', 'Cancel'), close, 'plain']]); }
   save(); const y = $('shelf').scrollTop; shop(); $('shelf').scrollTop = y; };
 $('bShop').onclick = $('pCoin').onclick = () => { Snd.tap(); wipe(() => shop('yar')); };
 $('sBack').onclick = () => { Snd.tap(); wipe(home); };
@@ -170,15 +179,15 @@ $('mapS').onclick = e => { const b = e.target.closest('.nd'); if (b && !b.disabl
 
 // ---------- bölüm öncesi ----------
 // seri biter; kalkan varsa onun yerine kalkan harcanır
-function breakStreak(l) { if (l !== S.lvl || !S.ws) return; if (S.b.kal > 0) { S.b.kal--; setTimeout(() => { if (G) flash('Seri korundu!'); }, 1100); } else S.ws = 0; }
+function breakStreak(l) { if (l !== S.lvl || !S.ws) return; if (S.b.kal > 0) { S.b.kal--; setTimeout(() => { if (G) flash($t('Seri korundu!', 'Streak saved!')); }, 1100); } else S.ws = 0; }
 // galibiyet serisi: 1 = joker, 2 = joker + ek hamle/süre, 3 ve üstü = 2 joker + daha çok ek
 const gift = () => { const w = Math.min(3, S.ws); return { jok: [0, 1, 1, 2][w], mv: [0, 0, 2, 4][w], sec: [0, 0, 10, 20][w] }; };
 function make(l) { const s = Engine.build(l, l === 1 ? BASE : pool()); s.v = 2; s.jk = 0; s.gap = 9; s.combo = 0; if (l === S.lvl && l > 2) { const g = gift(); s.jk = g.jok; if (s.cap) s.cap += g.mv; if (s.time) s.time += g.sec; } if (l > 2 && is('koala')) { if (s.cap) s.cap += 1; if (s.time) s.time += 5; } s.left = s.time; s.cu = []; s.used = 0; s.tip = 0; s.earn = 0; s.best = 0; s.happy = 0; s.frz = 0; return s; }
-function streak(w, s) { const plus = n => s.cap ? `+${[2, 4][n]} hamle` : `+${[10, 20][n]} sn`; return `<div class="ws"><b>${im('fire')} Galibiyet serisi: ${w}</b><div>${[['1 joker'], ['1 joker', plus(0)], ['2 joker', plus(1)]].map((t, i) => `<span class="${Math.min(3, w) === i + 1 ? 'on' : ''}">${im('joker')}${t.join('<br>')}</span>`).join('')}</div></div>`; }
+function streak(w, s) { const plus = n => s.cap ? $t(`+${[2, 4][n]} hamle`, `+${[2, 4][n]} moves`) : $t(`+${[10, 20][n]} sn`, `+${[10, 20][n]} sec`); return `<div class="ws"><b>${im('fire')} ${$t(`Galibiyet serisi: ${w}`, `Win streak: ${w}`)}</b><div>${[[$t('1 joker', '1 joker')], [$t('1 joker', '1 joker'), plus(0)], [$t('2 joker', '2 jokers'), plus(1)]].map((t, i) => `<span class="${Math.min(3, w) === i + 1 ? 'on' : ''}">${im('joker')}${t.join('<br>')}</span>`).join('')}</div></div>`; }
 function pre(l) {
   const s = make(l), all = s.cells.flatMap(c => c.layers.flat().filter(Boolean)), k = all.filter(x => x.box).length, i = all.filter(x => x.ice).length, L = s.cells.filter(c => c.lock).length;
-  const T = [['elma', s.total, 'üçlü'], s.cap && ['foot', s.cap, 'hamle'], s.time && ['clock', `${Math.floor(s.time / 60)}:${String(s.time % 60).padStart(2, '0')}`, 'süre'], k && ['box', k, 'sürpriz kutu'], L && ['lock', L, 'kepenk'], i && ['ice', i, 'buzlu'], l > 1 && ['kedi', '', 'müşteri bahşişi']].filter(Boolean);
-  dlg(`Bölüm ${l}`, `<p style="margin-top:14px">${s.hard ? '<b>Zor bölüm, ödül iki kat!</b>' : ZONES[zone(l)][1]}</p><div class="sts">${T.slice(0, 6).map(t => `<div>${im(t[0])}${t[1] === '' ? '' : `<b>${t[1]}</b>`}${t[2]}</div>`).join('')}</div>${l === S.lvl && l > 2 ? streak(S.ws, s) : ''}${l > 1 && S.b.jok ? `<button class="set" id="useJ" role="switch" aria-checked="false">${im('joker')}Jokerle başla (${S.b.jok})</button>` : ''}${l > 1 ? `<div class="mrow">${im(S.use.mas)}<span><b>${POWER[S.use.mas].n}</b>${powTxt(S.use.mas)}</span></div>` : ''}`, [['Başla', () => { if ($('useJ')?.classList.contains('on')) { S.b.jok--; s.jk++; } close(); S.run = s; wipe(() => start(l)); }, s.hard ? 'red' : 'green'], ['Kapat', close, 'lnk']]);
+  const T = [['elma', s.total, $t('üçlü', 'matches')], s.cap && ['foot', s.cap, $t('hamle', 'moves')], s.time && ['clock', `${Math.floor(s.time / 60)}:${String(s.time % 60).padStart(2, '0')}`, $t('süre', 'time')], k && ['box', k, $t('sürpriz kutu', 'mystery boxes')], L && ['lock', L, $t('kepenk', 'locked shelves')], i && ['ice', i, $t('buzlu', 'frozen')], l > 1 && ['kedi', '', $t('müşteri bahşişi', 'customer tips')]].filter(Boolean);
+  dlg($t(`Bölüm ${l}`, `Level ${l}`), `<p style="margin-top:14px">${s.hard ? '${$t(`<b>Zor bölüm, ödül iki kat!</b>`, `<b>Hard level, double reward!</b>`)}' : ZONES[zone(l)][1]}</p><div class="sts">${T.slice(0, 6).map(t => `<div>${im(t[0])}${t[1] === '' ? '' : `<b>${t[1]}</b>`}${t[2]}</div>`).join('')}</div>${l === S.lvl && l > 2 ? streak(S.ws, s) : ''}${l > 1 && S.b.jok ? `<button class="set" id="useJ" role="switch" aria-checked="false">${im('joker')}${$t(`Jokerle başla (${S.b.jok})`, `Start with a joker (${S.b.jok})`)}</button>` : ''}${l > 1 ? `<div class="mrow">${im(S.use.mas)}<span><b>${POWER[S.use.mas].n}</b>${powTxt(S.use.mas)}</span></div>` : ''}`, [[$t('Başla', 'Start'), () => { if ($('useJ')?.classList.contains('on')) { S.b.jok--; s.jk++; } close(); S.run = s; wipe(() => start(l)); }, s.hard ? 'red' : 'green'], [$t('Kapat', 'Close'), close, 'lnk']]);
   const j = $('useJ'); if (j) j.onclick = () => { Snd.tap(); j.setAttribute('aria-checked', j.classList.toggle('on')); };
 }
 
@@ -187,18 +196,18 @@ let G = null, sel = null, drag = null, hint = null, busy = false, L = {}; const 
 function start(l, fresh) {
   if (fresh || !S.run || S.run.level !== l || !S.run.cu) S.run = make(l);
   G = S.run; sel = hint = drag = null; busy = false; els.forEach(e => e.remove()); els.clear(); $('cmb').classList.remove('on'); $('cust').innerHTML = '';
-  meter(); show('game'); const z = zone(l); $('game').style.backgroundImage = `${G.hard ? 'linear-gradient(#4a0712c0,#6b1512a0 45%,#2a0510d0),' : ''}url(art/soft_${ZONES[z][0]}.webp)`; $('game').classList.toggle('hardz', !!G.hard); ambient(ZONES[z][2]); Snd.theme(z); $('gl').textContent = `Bölüm ${l}`; $('gm').src = `img/${S.use.mas}.webp`; $('pow').classList.remove('go'); $('time').hidden = !G.time && !G.cap; $('time').firstElementChild.src = `img/${G.cap ? 'foot' : 'clock'}.webp`; $('time').firstElementChild.alt = G.cap ? 'Kalan hamle' : 'Süre';
+  meter(); show('game'); const z = zone(l); $('game').style.backgroundImage = `${G.hard ? 'linear-gradient(#4a0712c0,#6b1512a0 45%,#2a0510d0),' : ''}url(art/soft_${ZONES[z][0]}.webp)`; $('game').classList.toggle('hardz', !!G.hard); ambient(ZONES[z][2]); Snd.theme(z); $('gl').textContent = $t(`Bölüm ${l}`, `Level ${l}`); $('gm').src = `img/${S.use.mas}.webp`; $('pow').classList.remove('go'); $('time').hidden = !G.time && !G.cap; $('time').firstElementChild.src = `img/${G.cap ? 'foot' : 'clock'}.webp`; $('time').firstElementChild.alt = G.cap ? $t('Kalan hamle', 'Moves left') : $t('Süre', 'Time');
   serve(); layout(); draw(); hud(); tip(); save();
   if (!calm) els.forEach(o => { const t = o.style.transform; o.style.transition = 'none'; o.style.transform = t + ' translateY(-60px) scale(.3)'; o.style.opacity = 0; void o.offsetWidth; const d = 460 + Math.random() * 300; setTimeout(() => { o.style.transition = ''; o.style.transform = t; if (o.isConnected && G) { o.style.opacity = 1; } }, d); }), setTimeout(() => G && !drag && draw(), 820);
-  const say = (k, i, h, p) => { if (S.seen[k]) return; S.seen[k] = 1; save(); setTimeout(() => G && dlg(h, `<img class="big" style="margin-top:14px" src="img/${i}.webp" alt=""><p>${p}</p>`, [['Anladım', close, 'green']]), 700); return true; };
+  const say = (k, i, h, p) => { if (S.seen[k]) return; S.seen[k] = 1; save(); setTimeout(() => G && dlg(h, `<img class="big" style="margin-top:14px" src="img/${i}.webp" alt=""><p>${p}</p>`, [[$t('Anladım', 'Got it'), close, 'green']]), 700); return true; };
   const has = f => G.cells.some(c => c.layers.flat().some(x => x && f(x)));
-  if (l > 1 && !S.seen.cust) say('cust', 'kedi', 'Müşteri geldi', 'Balondaki ürünü üçle, sabrı bitmeden bahşişi kap. Karşılamazsan bir şey kaybetmezsin.');
-  else if (G.cap && !S.seen.moves) say('moves', 'foot', 'Hamle sınırı', 'Hamlelerin bitmeden rafları boşalt. Ne kadar çok hamlen kalırsa o kadar çok yıldız alırsın.');
-  else if (has(x => x.box) && !S.seen.box) say('box', 'box', 'Sürpriz kutu', 'İçinde ne var belli değil. Yanındaki, altındaki ya da üstündeki rafta üçlü yapınca açılır.');
-  else if (G.cells.some(c => c.lock) && !S.seen.lock) say('lock', 'lock', 'Kepenkli raf', 'Üstündeki sayı kadar üçlü toplayınca kepenk açılır.');
-  else if (G.time && !S.seen.time) say('time', 'clock', 'Süreli bölüm', 'Bu bölümde hamle sınırı yok, saate karşı oynuyorsun.');
-  else if (has(x => x.ice) && !S.seen.ice) say('ice', 'ice', 'Buzlu ürün', 'Buzdaki ürün yerinden oynamaz. Topladığın her üçlü buzu bir kat çatlatır.');
-  else if (G.hard && !G.moves) setTimeout(flash, 900, 'Zor bölüm!');
+  if (l > 1 && !S.seen.cust) say('cust', 'kedi', $t('Müşteri geldi', 'A customer!'), $t('Balondaki ürünü üçle, sabrı bitmeden bahşişi kap. Karşılamazsan bir şey kaybetmezsin.', 'Match the item in the bubble before they run out of patience to earn a tip. You lose nothing if you miss it.'));
+  else if (G.cap && !S.seen.moves) say('moves', 'foot', $t('Hamle sınırı', 'Move limit'), $t('Hamlelerin bitmeden rafları boşalt. Ne kadar çok hamlen kalırsa o kadar çok yıldız alırsın.', 'Empty the shelves before you run out of moves. The more moves you have left, the more stars you get.'));
+  else if (has(x => x.box) && !S.seen.box) say('box', 'box', $t('Sürpriz kutu', 'Mystery box'), $t('İçinde ne var belli değil. Yanındaki, altındaki ya da üstündeki rafta üçlü yapınca açılır.', 'Who knows what is inside? Make a match on the shelf beside, below or above it to open it.'));
+  else if (G.cells.some(c => c.lock) && !S.seen.lock) say('lock', 'lock', $t('Kepenkli raf', 'Locked shelf'), $t('Üstündeki sayı kadar üçlü toplayınca kepenk açılır.', 'Make as many matches as the number shows to open it.'));
+  else if (G.time && !S.seen.time) say('time', 'clock', $t('Süreli bölüm', 'Timed level'), $t('Bu bölümde hamle sınırı yok, saate karşı oynuyorsun.', 'No move limit here, you are playing against the clock.'));
+  else if (has(x => x.ice) && !S.seen.ice) say('ice', 'ice', $t('Buzlu ürün', 'Frozen item'), $t('Buzdaki ürün yerinden oynamaz. Topladığın her üçlü buzu bir kat çatlatır.', 'A frozen item cannot be moved. Every match you make cracks one layer of ice.'));
+  else if (G.hard && !G.moves) setTimeout(flash, 900, $t('Zor bölüm!', 'Hard level!'));
   if (G.jk) setTimeout(() => G && jokers(), 1100);
 }
 // mekâna özel hafif hareket; rafların arkasında kalır, ürünlerin önüne geçmez
@@ -211,7 +220,7 @@ function layout() {
   b.querySelectorAll('.cell,.shut,.nx').forEach(e => e.remove());
   G.cells.forEach((c, i) => { const [x, y] = L.at(i), css = `left:${x}px;top:${y}px;width:${cw}px;height:${ch}px`, e = document.createElement('div'); e.className = 'cell'; e.style.cssText = css; skin(e); b.prepend(e); e.dataset.c = i;
     const nx = document.createElement('div'); nx.className = 'nx'; nx.id = 'nx' + i; nx.style.cssText = `left:${x + cw - 56 * k - 22}px;top:${y + 26 * kv}px`; b.append(nx);
-    if (c.lock) { const s = document.createElement('div'); s.className = 'shut'; s.id = 'sh' + i; s.style.cssText = css; skin(s, 1); s.innerHTML = `<span>${im('lock', 'Kilitli')}<em style="font-style:normal"></em></span>`; b.append(s); } });
+    if (c.lock) { const s = document.createElement('div'); s.className = 'shut'; s.id = 'sh' + i; s.style.cssText = css; skin(s, 1); s.innerHTML = `<span>${im('lock', $t('Kilitli', 'Locked'))}<em style="font-style:normal"></em></span>`; b.append(s); } });
 }
 const cellEl = i => $('board').querySelector(`.cell[data-c="${i}"]`);
 function draw() {
@@ -230,14 +239,14 @@ function draw() {
   els.forEach((o, id) => { if (!live.has(id) && !/pop|fly/.test(o.className)) { o.remove(); els.delete(id); } });
 }
 function hud() {
-  const d = G.total - Engine.count(G) / 3; $('pi').style.width = d / G.total * 100 + '%'; $('pt').textContent = `${d}/${G.total} üçlü`; clock();
-  for (const k in BST) $(BST[k][0]).querySelector('b').innerHTML = S.b[k] || im('coin') + BST[k][1]; $('bFrz').hidden = !G.time && !G.cap; $('bFrz').firstElementChild.src = `img/${G.cap ? 'foot' : 'hourglass'}.webp`; $('frzT').textContent = G.cap ? '+3 hamle' : 'Dondur';
+  const d = G.total - Engine.count(G) / 3; $('pi').style.width = d / G.total * 100 + '%'; $('pt').textContent = $t(`${d}/${G.total} üçlü`, `${d}/${G.total} matches`); clock();
+  for (const k in BST) $(BST[k][0]).querySelector('b').innerHTML = S.b[k] || im('coin') + BST[k][1]; $('bFrz').hidden = !G.time && !G.cap; $('bFrz').firstElementChild.src = `img/${G.cap ? 'foot' : 'hourglass'}.webp`; $('frzT').textContent = G.cap ? $t('+3 hamle', '+3 moves') : $t('Dondur', 'Freeze');
 }
 function clock() { if (G.cap) { const m = Math.max(0, G.cap - G.moves); $('time').lastElementChild.textContent = m; $('time').classList.toggle('low', m <= 5); $('time').classList.remove('frz'); return; } if (!G.time) return; const t = Math.max(0, Math.ceil(G.left)); $('time').lastElementChild.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('time').classList.toggle('low', t <= 15 && !G.frz); $('time').classList.toggle('frz', G.frz > 0); }
 // seri: bir üçlüden sonraki 3 hamle içinde yenisi yapılırsa sürer
 function meter() { const m = $('cmb'), on = G.combo > 1; m.classList.toggle('on', on); if (on) { m.lastChild.innerHTML = `${im('fire')} x${G.combo}`; m.firstChild.style.width = Math.max(0, comboLim() - G.gap) / comboLim() * 100 + '%'; } }
-function jokers() { while (G && G.jk > 0) { const id = Engine.addJoker(G); if (!id) break; G.jk--; draw(); const o = els.get(id); if (o && !calm) { const t = o.style.transform; o.style.transition = 'none'; o.style.transform = t + ' translateY(-220px) rotate(-200deg) scale(2)'; o.style.zIndex = 97; void o.offsetWidth; o.style.transition = 'transform .6s cubic-bezier(.4,0,.5,1.3)'; o.style.transform = t; setTimeout(() => { o.style.transition = ''; if (o.isConnected) { o.style.zIndex = 10; burst(...mid(o), 26, 7, 1); } }, 620); } Snd.bell(); flash('Joker!');
-  if (!S.seen.jok) { S.seen.jok = 1; setTimeout(() => G && !busy && dlg('Joker kazandın', '<img class="big" style="margin-top:14px" src="img/joker.webp" alt=""><p>Joker her ürünün yerine geçer. İki aynı ürünün yanına koy, eksik üçüncüsü kendiliğinden toplanır. 4’lü seri yaptıkça yenisi düşer.</p>', [['Anladım', close, 'green']]), 900); }
+function jokers() { while (G && G.jk > 0) { const id = Engine.addJoker(G); if (!id) break; G.jk--; draw(); const o = els.get(id); if (o && !calm) { const t = o.style.transform; o.style.transition = 'none'; o.style.transform = t + ' translateY(-220px) rotate(-200deg) scale(2)'; o.style.zIndex = 97; void o.offsetWidth; o.style.transition = 'transform .6s cubic-bezier(.4,0,.5,1.3)'; o.style.transform = t; setTimeout(() => { o.style.transition = ''; if (o.isConnected) { o.style.zIndex = 10; burst(...mid(o), 26, 7, 1); } }, 620); } Snd.bell(); flash($t('Joker!', 'Joker!'));
+  if (!S.seen.jok) { S.seen.jok = 1; setTimeout(() => G && !busy && dlg($t('Joker kazandın', 'You won a joker'), `<img class="big" style="margin-top:14px" src="img/joker.webp" alt="">${$t(`<p>Joker her ürünün yerine geçer. İki aynı ürünün yanına koy, eksik üçüncüsü kendiliğinden toplanır. 4’lü seri yaptıkça yenisi düşer.</p>`, `<p>A joker stands in for any item. Put it next to two of the same item and the missing third is collected for you. Reach a 4x streak to earn more.</p>`)}`, [[$t('Anladım', 'Got it'), close, 'green']]), 900); }
   const ev = Engine.settle(G); if (ev.length) { events(ev); draw(); hud(); meter(); } } save(); }
 function flash(t) { const m = $('msg'); m.textContent = t; m.style.fontSize = t.length > 9 ? '40px' : ''; m.classList.remove('go'); void m.offsetWidth; m.classList.add('go'); }
 
@@ -247,7 +256,7 @@ function serve() {
   while (G.cu.length < 2 && G.used < PAY.custMax) { const left = {}, vis = {}; G.cells.forEach(c => c.layers.forEach((F, d) => F.forEach(x => { if (x) { left[x.t] = 1; if (!d && !c.lock) vis[x.t] = (vis[x.t] || 0) + 1; } })));
     const o = Object.keys(left).filter(t => !G.cu.some(c => c.t === t)); if (!o.length) break; o.sort((a, b) => (vis[b] || 0) - (vis[a] || 0)); const m = is('panda') ? 15 : 11; G.cu.push({ id: ++G.used, w: WHO[(G.level * 3 + G.used * 5) % 13], t: o[0], left: m, max: m }); }
   $('cust').querySelectorAll('.cu:not(.bye)').forEach(e => { if (!G.cu.some(c => c.id == e.dataset.i)) e.remove(); });
-  G.cu.forEach((c, i) => { let e = $('cust').querySelector(`[data-i="${c.id}"]`); if (!e) { e = document.createElement('div'); e.className = 'cu new'; e.dataset.i = c.id; e.innerHTML = `${im(c.w, 'Müşteri')}<div class="say">${im(c.t)}<span></span>${im('coin', '', 'c')}<u><i></i></u></div>`; $('cust').append(e); }
+  G.cu.forEach((c, i) => { let e = $('cust').querySelector(`[data-i="${c.id}"]`); if (!e) { e = document.createElement('div'); e.className = 'cu new'; e.dataset.i = c.id; e.innerHTML = `${im(c.w, $t('Müşteri', 'Customer'))}<div class="say">${im(c.t)}<span></span>${im('coin', '', 'c')}<u><i></i></u></div>`; $('cust').append(e); }
     e.style.order = i; e.querySelector('span').textContent = '+' + tipOf(c); const u = e.querySelector('u'); u.className = c.left / c.max < .35 ? 'lo' : ''; u.firstChild.style.width = c.left / c.max * 100 + '%'; });
 }
 const tipOf = c => c.left > c.max / 2 ? PAY.tipFast : PAY.tipSlow;
@@ -255,17 +264,17 @@ function bye(c, ok) { if (!G) return; G.cu = G.cu.filter(x => x !== c); const e 
 
 // ---------- maskot özelliği ----------
 function roll() { const q = POWER[S.use.mas]; if (!q.p || (G.ab || 0) >= q.max || Math.random() >= q.p) return; const k = S.use.mas, end = !Engine.count(G); let t;
-  if (k === 'hamster' || k === 'aslan') { const c = k === 'aslan' ? 40 : 10; G.mas = (G.mas || 0) + c; t = `+${c} para`; }
+  if (k === 'hamster' || k === 'aslan') { const c = k === 'aslan' ? 40 : 10; G.mas = (G.mas || 0) + c; t = $t(`+${c} para`, `+${c} coins`); }
   else if (end) return;
-  else if (k === 'kedi' || k === 'tavsan') { const [m, sec] = k === 'kedi' ? [2, 10] : [3, 20]; if (G.cap) { G.cap += m; t = `+${m} hamle`; } else if (G.time) { G.left += sec; t = `+${sec} saniye`; } else return; }
-  else if (k === 'tilki') { G.jk++; t = 'Joker geliyor'; }
-  else if (k === 'kaplan') { const ok = G.cells.some(c => c.lock || c.layers[0].some(x => x && (x.ice || x.box))); if (!ok) return; if (G.cap) { G.cap += 3; t = 'Kırdı! +3 hamle'; } else { G.left += 15; t = 'Kırdı! +15 saniye'; } setTimeout(() => { if (!G || busy) return; const ev = Engine.smash(G); if (ev) { events(ev); draw(); hud(); meter(); save(); check(); } }, 650); }
+  else if (k === 'kedi' || k === 'tavsan') { const [m, sec] = k === 'kedi' ? [2, 10] : [3, 20]; if (G.cap) { G.cap += m; t = $t(`+${m} hamle`, `+${m} moves`); } else if (G.time) { G.left += sec; t = $t(`+${sec} saniye`, `+${sec} seconds`); } else return; }
+  else if (k === 'tilki') { G.jk++; t = $t('Joker geliyor', 'Joker incoming'); }
+  else if (k === 'kaplan') { const ok = G.cells.some(c => c.lock || c.layers[0].some(x => x && (x.ice || x.box))); if (!ok) return; if (G.cap) { G.cap += 3; t = $t('Kırdı! +3 hamle', 'Smash! +3 moves'); } else { G.left += 15; t = $t('Kırdı! +15 saniye', 'Smash! +15 seconds'); } setTimeout(() => { if (!G || busy) return; const ev = Engine.smash(G); if (ev) { events(ev); draw(); hud(); meter(); save(); check(); } }, 650); }
   G.ab = (G.ab || 0) + 1; setTimeout(() => G && power(k, t), 350); }
 function power(k, t) { const e = $('pow'); e.innerHTML = `${im(k)}<div><b>${POWER[k].n}</b><span>${t}</span></div>`; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); Snd.power(); buzz([20, 40, 20, 40, 60]); const m = $('gm'); m.classList.remove('act'); void m.offsetWidth; m.classList.add('act'); burst(...mid(m), 22, 6, 1); hud();
-  if (k === 'aslan' || k === 'hamster') coins(...mid(e), $('gm'), k === 'aslan' ? 14 : 5); else if (/hamle|saniye/.test(t)) burst(...mid($('time')), 18, 5, 1); }
+  if (k === 'aslan' || k === 'hamster') coins(...mid(e), $('gm'), k === 'aslan' ? 14 : 5); else if (/hamle|saniye|moves|seconds/.test(t)) burst(...mid($('time')), 18, 5, 1); }
 function tip() {
   $('hand')?.remove(); if (G.level === 1 && !hint) { const s = Engine.solve(G, 20, 3); hint = s && s[0]; }
-  const t = G.level === 1 ? 'Aynı 3 ürünü tek rafta topla' : G.level === 2 && !G.moves ? 'Ön sıra boşalınca arkadakiler öne gelir' : ''; $('tip').innerHTML = t && `<span>${t}</span>`;
+  const t = G.level === 1 ? $t('Aynı 3 ürünü tek rafta topla', 'Put 3 of the same item on one shelf') : G.level === 2 && !G.moves ? $t('Ön sıra boşalınca arkadakiler öne gelir', 'Clear the front row to bring the back row forward') : ''; $('tip').innerHTML = t && `<span>${t}</span>`;
   if (hint) { const [c1, i1, c2, i2] = hint, h = new Image(); h.src = 'img/hand.webp'; h.id = 'hand'; h.alt = ''; $('board').append(h); const go = (c, i) => { const [x, y] = L.slot(c, i); h.style.transform = `translate(${x + L.sz * .3}px,${y + L.sz * .55}px)`; }; go(c1, i1);
     const step = k => { if (!h.isConnected) return; k ? go(c2, i2) : go(c1, i1); setTimeout(step, 750, !k); }; setTimeout(step, 400, true); }
 }
@@ -273,7 +282,7 @@ function events(ev) {
   ev.forEach(e => {
     if (e.k === 'match') {
       const t = e.items.find(x => x.t !== 'joker').t, cu = G.cu.find(c => c.t === t), combo = G.combo = G.gap <= comboLim() ? G.combo + 1 : 1; G.gap = 0; G.best = Math.max(G.best, combo); track('match'); if (combo === 4) track('combo'); if (combo >= 4 && (combo - 4) % 6 === 0 && (G.won = (G.won || 0) + 1) <= 3) G.jk++; // bölüm başına en çok 3 joker kazanılır
-      G.earn += PAY.match; roll(); Snd.match(combo); buzz(combo > 2 ? [20, 30, 40] : 25); if (combo > 1) { flash(combo > 6 ? `${combo}’li seri!` : WORD[combo]); }
+      G.earn += PAY.match; roll(); Snd.match(combo); buzz(combo > 2 ? [20, 30, 40] : 25); if (combo > 1) { flash(combo > 6 ? $t(`${combo}’li seri!`, `${combo}x streak!`) : WORD[combo]); }
       if (combo > 3 && !calm) { $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake'); }
       let to; if (cu) { to = $('cust').querySelector(`[data-i="${cu.id}"]`); G.happy++; G.tip += tipOf(cu); track('cust'); }
       const br = BD.getBoundingClientRect();
@@ -311,30 +320,30 @@ const up = e => { if (!drag || e.pointerId !== drag.pid) return; const d = drag;
 BD.onpointerup = up; BD.onpointercancel = up;
 
 // ---------- yardımcılar ----------
-function pay(k) { if (S.b[k]) { S.b[k]--; return true; } const p = BST[k][1]; if (S.coins >= p) { S.coins -= p; return true; } Snd.bad(); flash('Para yetmiyor'); return false; }
+function pay(k) { if (S.b[k]) { S.b[k]--; return true; } const p = BST[k][1]; if (S.coins >= p) { S.coins -= p; return true; } Snd.bad(); flash($t('Para yetmiyor', 'Not enough coins')); return false; }
 const off = () => !G || busy || open || wiping || drag;
 const doShuf = () => { G.cells = Engine.reshuffle(G, Date.now() & 0xffff).cells; draw(); setTimeout(() => { if (G) after(Engine.settle(G)); }, 300); };
-$('bHint').onclick = () => { if (off() || hint) return; const s = Engine.solve(G, 40, G.moves + 7); if (!s) { flash('Karıştırmayı dene'); return; } if (!pay('hint')) return; hint = s[0]; Snd.bell(); hud(); tip(); save(); };
+$('bHint').onclick = () => { if (off() || hint) return; const s = Engine.solve(G, 40, G.moves + 7); if (!s) { flash($t('Karıştırmayı dene', 'Try a shuffle')); return; } if (!pay('hint')) return; hint = s[0]; Snd.bell(); hud(); tip(); save(); };
 $('bMag').onclick = () => { if (off() || !pay('mag')) return; after(Engine.magnet(G) || []); };
 $('bShuf').onclick = () => { if (off() || !pay('shuf')) return; Snd.wipe(); doShuf(); hud(); };
-$('bFrz').onclick = () => { if (off() || G.frz || !pay('frz')) return; if (G.cap) { G.cap += 3; Snd.bell(); flash('+3 hamle'); burst(...mid($('time')), 16, 5, 1); hud(); save(); return; } G.frz = 20; Snd.ice(); flash('20 sn dondu!'); hud(); save(); };
-$('bHome').onclick = () => { if (busy || wiping || open) return; Snd.tap(); save(); wipe(home); }; // bölüm kayıtlı kalır, 'Devam et' ile sürer
+$('bFrz').onclick = () => { if (off() || G.frz || !pay('frz')) return; if (G.cap) { G.cap += 3; Snd.bell(); flash($t('+3 hamle', '+3 moves')); burst(...mid($('time')), 16, 5, 1); hud(); save(); return; } G.frz = 20; Snd.ice(); flash($t('20 sn dondu!', 'Frozen for 20 sec!')); hud(); save(); };
+$('bHome').onclick = () => { if (busy || wiping || open) return; Snd.tap(); save(); wipe(home); }; // bölüm kayıtlı kalır, $t('Devam et', 'Continue') ile sürer
 $('bPause').onclick = () => { if (busy || wiping) return; Snd.tap(); settings(true); };
 
 // ---------- sonuç ----------
 function win() {
-  if (!G) return; const l = G.level, first = l === S.lvl, rest = G.cap ? (G.cap - G.moves) / G.cap : G.time ? G.left / G.time : 1, st = rest >= .12 ? 3 : rest >= .04 ? 2 : 1, newSt = Math.max(0, st - (S.st[l] || 0)), part = [['elma', G.earn, 'üçlü'], ['bell', G.tip, 'müşteri'], ['star', newSt * PAY.star, 'yıldız'], ...(G.mas ? [['gm', G.mas, 'maskot']] : [])], mul = (G.hard && first ? PAY.hard : 1) * bonus(), c = Math.round(((G.earn + G.tip) * (first ? 1 : PAY.replay) + newSt * PAY.star) * mul + (G.mas || 0)), g = G;
+  if (!G) return; const l = G.level, first = l === S.lvl, rest = G.cap ? (G.cap - G.moves) / G.cap : G.time ? G.left / G.time : 1, st = rest >= .12 ? 3 : rest >= .04 ? 2 : 1, newSt = Math.max(0, st - (S.st[l] || 0)), part = [['elma', G.earn, $t('üçlü', 'matches')], ['bell', G.tip, $t('müşteri', 'customers')], ['star', newSt * PAY.star, $t('yıldız', 'stars')], ...(G.mas ? [['gm', G.mas, $t('maskot', 'mascot')]] : [])], mul = (G.hard && first ? PAY.hard : 1) * bonus(), c = Math.round(((G.earn + G.tip) * (first ? 1 : PAY.replay) + newSt * PAY.star) * mul + (G.mas || 0)), g = G;
   S.coins += c; S.inc = [...(S.inc || []), c].slice(-5); if (first) { S.lvl = l + 1; S.ws++; } track('win'); track('star', Math.max(0, st - (S.st[l] || 0))); S.st[l] = Math.max(st, S.st[l] || 0); S.run = null; save(); Snd.win(); buzz([30, 50, 30, 50, 90]);
   [.25, .5, .75].forEach((x, i) => setTimeout(burst, 300 + i * 200, innerWidth * x, innerHeight * .25, 45, 10, 1));
-  dlg(['', 'Bitti!', 'Harika iş!', 'Kusursuz!'][st], `<div class="stars">${[0, 1, 2].map(i => `<img src="img/star.webp" alt="" class="${i < st ? 'on' : 'x'}" style="animation-delay:${.35 + i * .3}s">`).join('')}</div><div class="sts"><div>${im('fire')}<b>x${g.best}</b>en uzun seri</div><div>${im('bell')}<b>${g.happy}</b>mutlu müşteri</div><div>${im(g.cap ? 'foot' : 'fire')}<b>${g.cap ? g.cap - g.moves : S.ws}</b>${g.cap ? 'kalan hamle' : 'galibiyet serisi'}</div></div><div class="gain" style="margin-bottom:2px">${im('coin')}<span id="cnt">0</span></div><p class="how">${part.map(([, v, t]) => `${t} ${v}`).join(' + ')}${first ? '' : ', tekrar oynanış yarım'}${mul > 1 ? `<br>${G.hard && first ? 'zor bölüm ×2' : ''}${G.hard && first && bonus() > 1 ? ', ' : ''}${bonus() > 1 ? `reyon bonusu %${Math.round((bonus() - 1) * 100)}` : ''}` : ''}</p>`, [['Sonraki bölüm', () => { close(); pre(Math.min(l + 1, S.lvl)); }, 'green'], ['Markete dön', () => { close(); wipe(home); }, 'plain']]);
+  dlg(['', $t('Bitti!', 'Done!'), $t('Harika iş!', 'Great job!'), $t('Kusursuz!', 'Perfect!')][st], `<div class="stars">${[0, 1, 2].map(i => `<img src="img/star.webp" alt="" class="${i < st ? 'on' : 'x'}" style="animation-delay:${.35 + i * .3}s">`).join('')}</div><div class="sts"><div>${im('fire')}<b>x${g.best}${$t(`</b>en uzun seri<`, `</b>best streak<`)}/div><div>${im('bell')}<b>${g.happy}${$t(`</b>mutlu müşteri<`, `</b>happy customers<`)}/div><div>${im(g.cap ? 'foot' : 'fire')}<b>${g.cap ? g.cap - g.moves : S.ws}</b>${g.cap ? $t('kalan hamle', 'moves left') : $t('galibiyet serisi', 'win streak')}</div></div><div class="gain" style="margin-bottom:2px">${im('coin')}<span id="cnt">0</span></div><p class="how">${part.map(([, v, t]) => `${t} ${v}`).join(' + ')}${first ? '' : $t(', tekrar oynanış yarım', ', half on replays')}${mul > 1 ? `<br>${G.hard && first ? $t('zor bölüm ×2', 'hard level ×2') : ''}${G.hard && first && bonus() > 1 ? ', ' : ''}${bonus() > 1 ? $t(`reyon bonusu %${Math.round((bonus() - 1) * 100)}`, `department bonus ${Math.round((bonus() - 1) * 100)}%`) : ''}` : ''}</p>`, [[$t('Sonraki bölüm', 'Next level'), () => { close(); pre(Math.min(l + 1, S.lvl)); }, 'green'], [$t('Markete dön', 'Back to shop'), () => { close(); wipe(home); }, 'plain']]);
   if (!calm) [...Array(st)].forEach((_, i) => setTimeout(Snd.star, 450 + i * 300, i));
   const el = $('cnt'), t0 = performance.now() + (calm ? -2e3 : 900), f = t => { if (!el.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0) / 700)); el.textContent = '+' + Math.round(c * k); if (k < 1) requestAnimationFrame(f); else Snd.coin(); }; requestAnimationFrame(f);
 }
 function lose(why) {
   if (!G) return; if (why === 'full' && G.cap && G.moves >= G.cap) why = 'moves'; Snd.lose(); const l = G.level, n = Engine.count(G) / 3, resume = f => () => { f(); busy = false; close(); hud(); save(); };
-  const W = { full: ['Raflar doldu', S.b.shuf ? `Karıştır (${S.b.shuf} hakkın var)` : 'Karıştır' + cost(BST.shuf[1]), S.b.shuf || S.coins >= BST.shuf[1], resume(() => { pay('shuf'); doShuf(); })],
-    time: ['Süre bitti', '30 saniye ekle' + cost(REVIVE), S.coins >= REVIVE, resume(() => { S.coins -= REVIVE; G.left = 30; })], moves: ['Hamlen bitti', '5 hamle ekle' + cost(REVIVE), S.coins >= REVIVE, resume(() => { S.coins -= REVIVE; G.cap += 5; setTimeout(() => { if (G) { G.jk && jokers(); check(); } }, 50); })] }[why];
-  dlg(W[0], `<img class="big" style="margin-top:14px" src="img/sad.webp" alt=""><p>${n <= 4 ? `Az kalmıştı, sadece ${n} üçlü!` : `Geriye ${n} üçlü kaldı.`}${S.ws && l === S.lvl ? S.b.kal ? '<br>Vazgeçersen seri kalkanın harcanır, serin sürer.' : `<br>Vazgeçersen ${S.ws}’li galibiyet serin biter.` : ''}</p>`, [[W[1], W[3], 'green', !W[2]], ['Tekrar dene', () => { breakStreak(l); close(); wipe(() => start(l, true)); }, 'red'], ['Markete dön', () => { breakStreak(l); S.run = null; save(); close(); wipe(home); }, 'plain']]);
+  const W = { full: [$t('Raflar doldu', 'Shelves are full'), S.b.shuf ? $t(`Karıştır (${S.b.shuf} hakkın var)`, `Shuffle (${S.b.shuf} left)`) : $t('Karıştır', 'Shuffle') + cost(BST.shuf[1]), S.b.shuf || S.coins >= BST.shuf[1], resume(() => { pay('shuf'); doShuf(); })],
+    time: [$t('Süre bitti', 'Time is up'), $t('30 saniye ekle', 'Add 30 seconds') + cost(REVIVE), S.coins >= REVIVE, resume(() => { S.coins -= REVIVE; G.left = 30; })], moves: [$t('Hamlen bitti', 'Out of moves'), $t('5 hamle ekle', 'Add 5 moves') + cost(REVIVE), S.coins >= REVIVE, resume(() => { S.coins -= REVIVE; G.cap += 5; setTimeout(() => { if (G) { G.jk && jokers(); check(); } }, 50); })] }[why];
+  dlg(W[0], `<img class="big" style="margin-top:14px" src="img/sad.webp" alt=""><p>${n <= 4 ? $t(`Az kalmıştı, sadece ${n} üçlü!`, `So close, only ${n} ${n === 1 ? 'match' : 'matches'} left!`) : $t(`Geriye ${n} üçlü kaldı.`, `${n} matches left.`)}${S.ws && l === S.lvl ? S.b.kal ? $t('<br>Vazgeçersen seri kalkanın harcanır, serin sürer.', '<br>If you give up, your streak shield is used and the streak goes on.') : $t(`<br>Vazgeçersen ${S.ws}’li galibiyet serin biter.`, `<br>If you give up, your win streak of ${S.ws} ends.`) : ''}</p>`, [[W[1], W[3], 'green', !W[2]], [$t('Tekrar dene', 'Try again'), () => { breakStreak(l); close(); wipe(() => start(l, true)); }, 'red'], [$t('Markete dön', 'Back to shop'), () => { breakStreak(l); S.run = null; save(); close(); wipe(home); }, 'plain']]);
 }
 let tk = 0;
 setInterval(() => { if (!G || open || busy || wiping || document.hidden || !G.time) return; if (G.frz > 0) { G.frz = Math.max(0, G.frz - .25); clock(); return; } G.left -= .25; clock(); if (++tk % 4 === 0) { if (G.left <= 10) Snd.tick(); if (tk % 20 === 0) save(); } if (G.left <= 0) { G.left = 0; if (drag) { els.get(drag.it.id)?.classList.remove('drag'); drag = null; draw(); } busy = true; save(); lose('time'); } }, 250);
