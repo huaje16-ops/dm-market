@@ -84,6 +84,8 @@ function paint(now) { const d = Math.min(2, devicePixelRatio || 1), k = Math.min
 
 // ---------- pencere ve geçiş ----------
 let open = false, wiping = false;
+// yatay ekran (bilgisayar çerçevesi): raflar 2 satıra dizilir, komşuluk aynı kalır
+const wide = () => innerWidth > innerHeight * 1.15, orient = () => document.body.classList.toggle('land', wide()); orient();
 function dlg(title, html, acts) { open = true; $('box').innerHTML = `<h2>${title}</h2><div class="in">${html}<div class="acts"></div></div>`; $('box').style.animation = 'none'; void $('box').offsetWidth; $('box').style.animation = ''; const w = $('box').querySelector('.acts');
   acts.filter(Boolean).forEach(([t, f, cls = '', off]) => { const b = document.createElement('button'); b.className = cls === 'lnk' ? 'lnk' : 'btn ' + cls; b.innerHTML = t; b.disabled = !!off; b.onclick = () => { Snd.tap(); f(); }; w.append(b); }); $('dlg').hidden = false; }
 const close = () => { open = false; $('dlg').hidden = true; }, cost = n => `<span class="c">${im('coin')}${n}</span>`;
@@ -111,8 +113,9 @@ function home() {
   $('bGift').classList.toggle('dot', S.gift !== day()); $('bQuest').classList.toggle('dot', quests().some(q => !q.c && q.p >= QUESTS[q.i].n));
   $('w1').src = `img/${WHO[S.lvl % 13]}.webp`; $('w2').src = `img/${WHO[(S.lvl + 5) % 13]}.webp`;
   // sahneyi ekrana oturt: tezgâh her ekran boyunda altta görünsün
-  const W = $('home').clientWidth, H = $('home').clientHeight, h = W * 1690 / 780, st = $('stage'); st.style.top = Math.min(0, Math.max(H - h, H - $('way').offsetHeight - 46 - h * (DESK + 3) / 100)) + 'px';
-  $('mouse').src = `img/${S.use.mas}.webp`; st.style.backgroundImage = `url(${homeArt(S.use.tema)})`; $('bShop').classList.toggle('dot', S.deal !== day()); $('mouse').style.top = DESK + 1 + '%'; $('play').style.top = DESK + '%';
+  const W = $('home').clientWidth, H = $('home').clientHeight, h = W * 1690 / 780, st = $('stage'), wd = wide(); (wd ? $('home') : st).append($('play'));
+  if (wd) { const w = st.offsetWidth, sh = w * 1690 / 780; st.style.top = Math.min(0, Math.max(H - sh, H * .5 - sh * .5)) + 'px'; } else st.style.top = Math.min(0, Math.max(H - h, H - $('way').offsetHeight - 46 - h * (DESK + 3) / 100)) + 'px';
+  $('mouse').src = `img/${S.use.mas}.webp`; st.style.backgroundImage = `url(${homeArt(S.use.tema)})`; $('bShop').classList.toggle('dot', S.deal !== day()); $('mouse').style.top = DESK + 1 + '%'; $('play').style.top = wd ? '' : DESK + '%';
   $('deps').innerHTML = DEPTS.map((d, k) => { const lv = S.dep[d.id] || 0, c = depCost(d), [a, b, s, lo, hi] = POS[d.id], x0 = Math.min(lo[0], hi[0]), y0 = hi[1] - 1, w = b[0] - a[0], n = lv ? lv + 1 : 3, bw = hi[0] - lo[0], bh = lo[1] - y0;
     const X = x => (x - x0) / bw * 100 + '%', Y = y => (y - y0) / bh * 100 + '%';
     return `<button class="dep ${lv ? '' : 'off'} ${c && S.coins >= c ? 'can' : ''}" data-d="${d.id}" aria-label="${d.n}" style="left:${x0}%;top:${y0}%;width:${bw}%;height:${bh}%;z-index:${k >> 1}">${d.it.slice(0, n).map((t, i) => `<img class="p" src="img/${t}.webp" alt="" style="left:${X(n < 2 ? (a[0] + b[0]) / 2 : lerp(a[0] - 1, b[0] + 1, i / (n - 1)))};top:${Y(a[1])};width:${w / bw * (n > 3 ? 40 : 44)}%">`).join('')}<b style="left:${X(s[0])};top:${Y(s[1])}">${d.n}${lv ? im('star').repeat(lv) : im('coin') + c}</b></button>`; }).join('');
@@ -187,7 +190,7 @@ function streak(w, s) { const plus = n => s.cap ? $t(`+${[2, 4][n]} hamle`, `+${
 function pre(l) {
   const s = make(l), all = s.cells.flatMap(c => c.layers.flat().filter(Boolean)), k = all.filter(x => x.box).length, i = all.filter(x => x.ice).length, L = s.cells.filter(c => c.lock).length;
   const T = [['elma', s.total, $t('üçlü', 'matches')], s.cap && ['foot', s.cap, $t('hamle', 'moves')], s.time && ['clock', `${Math.floor(s.time / 60)}:${String(s.time % 60).padStart(2, '0')}`, $t('süre', 'time')], k && ['box', k, $t('sürpriz kutu', 'mystery boxes')], L && ['lock', L, $t('kepenk', 'locked shelves')], i && ['ice', i, $t('buzlu', 'frozen')], l > 1 && ['kedi', '', $t('müşteri bahşişi', 'customer tips')]].filter(Boolean);
-  dlg($t(`Bölüm ${l}`, `Level ${l}`), `<p style="margin-top:14px">${s.hard ? '${$t(`<b>Zor bölüm, ödül iki kat!</b>`, `<b>Hard level, double reward!</b>`)}' : ZONES[zone(l)][1]}</p><div class="sts">${T.slice(0, 6).map(t => `<div>${im(t[0])}${t[1] === '' ? '' : `<b>${t[1]}</b>`}${t[2]}</div>`).join('')}</div>${l === S.lvl && l > 2 ? streak(S.ws, s) : ''}${l > 1 && S.b.jok ? `<button class="set" id="useJ" role="switch" aria-checked="false">${im('joker')}${$t(`Jokerle başla (${S.b.jok})`, `Start with a joker (${S.b.jok})`)}</button>` : ''}${l > 1 ? `<div class="mrow">${im(S.use.mas)}<span><b>${POWER[S.use.mas].n}</b>${powTxt(S.use.mas)}</span></div>` : ''}`, [[$t('Başla', 'Start'), () => { if ($('useJ')?.classList.contains('on')) { S.b.jok--; s.jk++; } close(); S.run = s; wipe(() => start(l)); }, s.hard ? 'red' : 'green'], [$t('Kapat', 'Close'), close, 'lnk']]);
+  dlg($t(`Bölüm ${l}`, `Level ${l}`), `<p style="margin-top:14px">${s.hard ? $t('<b>Zor bölüm, ödül iki kat!</b>', '<b>Hard level, double reward!</b>') : ZONES[zone(l)][1]}</p><div class="sts">${T.slice(0, 6).map(t => `<div>${im(t[0])}${t[1] === '' ? '' : `<b>${t[1]}</b>`}${t[2]}</div>`).join('')}</div>${l === S.lvl && l > 2 ? streak(S.ws, s) : ''}${l > 1 && S.b.jok ? `<button class="set" id="useJ" role="switch" aria-checked="false">${im('joker')}${$t(`Jokerle başla (${S.b.jok})`, `Start with a joker (${S.b.jok})`)}</button>` : ''}${l > 1 ? `<div class="mrow">${im(S.use.mas)}<span><b>${POWER[S.use.mas].n}</b>${powTxt(S.use.mas)}</span></div>` : ''}`, [[$t('Başla', 'Start'), () => { if ($('useJ')?.classList.contains('on')) { S.b.jok--; s.jk++; } close(); S.run = s; wipe(() => start(l)); }, s.hard ? 'red' : 'green'], [$t('Kapat', 'Close'), close, 'lnk']]);
   const j = $('useJ'); if (j) j.onclick = () => { Snd.tap(); j.setAttribute('aria-checked', j.classList.toggle('on')); };
 }
 
@@ -215,8 +218,8 @@ function ambient(k) { const n = calm ? 0 : { dust: 9, spark: 14, gull: 3, snow: 
   $('amb').innerHTML = Array.from({ length: n }, (_, i) => { const d = { dust: R(9, 15), spark: R(3.5, 7), gull: R(13, 20), snow: R(7, 13), twink: R(1.6, 3.4), meteor: R(6, 11) }[k]; return `<i style="left:${k === 'gull' || k === 'meteor' ? 0 : R(1, 98)}%;top:${k === 'gull' ? R(2, 16) : k === 'twink' ? R(1, 34) : k === 'meteor' ? R(0, 22) : 0}%;--s:${R(.6, 1.3).toFixed(2)};animation-duration:${d.toFixed(1)}s;animation-delay:-${R(0, d).toFixed(1)}s">${k === 'gull' ? '<svg viewBox="0 0 40 16" width="34"><path d="M2 10Q11 0 20 9Q29 0 38 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>' : ''}</i>`; }).join(''); }
 const skin = (e, shut) => { const k = L.cw / 468, v = L.kv; e.style.borderImage = `url(art/shelf_${ZONES[zone(G.level)][0]}${shut ? '_shut' : ''}.webp) 32 46 62 46 fill stretch`; e.style.borderWidth = `${32 * v}px ${46 * k}px ${62 * v}px`; };
 function layout() {
-  const b = $('board'), W = b.clientWidth, H = b.clientHeight, n = G.cells.length, R = n / 2, gap = 8, cw = (W - gap) / 2, rh = Math.min(H / R, cw * .8), ch = rh - 7, k = cw / 468, kv = Math.min(k, ch / 330), sz = Math.min((cw - 62 * k) / 3, ch - 66 * kv), y0 = Math.max(0, (H - rh * R) / 2);
-  L = { cw, ch, sz, k, kv, at: c => [(c % 2) * (cw + gap), y0 + (c >> 1) * rh], slot: (c, i) => { const [x, y] = L.at(c); return [x + 31 * k + (cw - 62 * k) / 3 * (i + .5) - sz / 2, y + ch - sz - 46 * kv]; } };
+  const b = $('board'), W = b.clientWidth, H = b.clientHeight, n = G.cells.length, wd = wide(), C = wd ? n / 2 : 2, R = n / C, gap = 8, cw = Math.min((W - gap * (C - 1)) / C, wd ? H / 2 / .74 : 1e4), rh = Math.min(H / R, cw * .8), ch = rh - 7, k = cw / 468, kv = Math.min(k, ch / 330), sz = Math.min((cw - 62 * k) / 3, ch - 66 * kv), y0 = Math.max(0, (H - rh * R) / 2), x0 = (W - cw * C - gap * (C - 1)) / 2;
+  L = { cw, ch, sz, k, kv, at: c => wd ? [x0 + (c >> 1) * (cw + gap), y0 + (c % 2) * rh] : [(c % 2) * (cw + gap), y0 + (c >> 1) * rh], slot: (c, i) => { const [x, y] = L.at(c); return [x + 31 * k + (cw - 62 * k) / 3 * (i + .5) - sz / 2, y + ch - sz - 46 * kv]; } };
   b.querySelectorAll('.cell,.shut,.nx').forEach(e => e.remove());
   G.cells.forEach((c, i) => { const [x, y] = L.at(i), css = `left:${x}px;top:${y}px;width:${cw}px;height:${ch}px`, e = document.createElement('div'); e.className = 'cell'; e.style.cssText = css; skin(e); b.prepend(e); e.dataset.c = i;
     const nx = document.createElement('div'); nx.className = 'nx'; nx.id = 'nx' + i; nx.style.cssText = `left:${x + cw - 56 * k - 22}px;top:${y + 26 * kv}px`; b.append(nx);
@@ -347,7 +350,7 @@ function lose(why) {
 }
 let tk = 0;
 setInterval(() => { if (!G || open || busy || wiping || document.hidden || !G.time) return; if (G.frz > 0) { G.frz = Math.max(0, G.frz - .25); clock(); return; } G.left -= .25; clock(); if (++tk % 4 === 0) { if (G.left <= 10) Snd.tick(); if (tk % 20 === 0) save(); } if (G.left <= 0) { G.left = 0; if (drag) { els.get(drag.it.id)?.classList.remove('drag'); drag = null; draw(); } busy = true; save(); lose('time'); } }, 250);
-addEventListener('resize', () => { if (G) { layout(); draw(); tip(); } else if (!$('home').hidden) home(); });
+addEventListener('resize', () => { orient(); if (G) { layout(); draw(); tip(); } else if (!$('home').hidden) home(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); Snd.sleep(); } else Snd.resume(); });
 addEventListener('pointerdown', () => Snd.wake(), true); Snd.set(S.snd, S.mus);
 
