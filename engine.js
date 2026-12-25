@@ -1,4 +1,4 @@
-// DM Market oyun kuralları: ekrandan bağımsız, düz JSON durum üzerinde çalışır.
+// Dükkan Macerası oyun kuralları: ekrandan bağımsız, düz JSON durum üzerinde çalışır.
 const Engine = (() => {
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

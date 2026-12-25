@@ -1,4 +1,4 @@
-DM Market: kullanılan ücretsiz kaynaklar
+Dükkan Macerası: kullanılan ücretsiz kaynaklar
 
 1) Ürün, müşteri ve simge görselleri: Microsoft Fluent Emoji (3D)
    Kaynak: github.com/microsoft/fluentui-emoji

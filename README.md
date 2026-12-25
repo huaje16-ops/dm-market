@@ -1,4 +1,4 @@
-# DM Market
+# Dükkan Macerası
 
 Telefonda oynanan market rafı bulmacası. Aynı üç ürünü bir rafa topla, hamlen bitmeden rafları boşalt, marketini büyüt.
 

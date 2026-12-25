@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
-<title>DM Market</title>
+<title>Dükkan Macerası</title>
 <meta name="description" content="Market raflarını düzenle, üçlüleri topla, marketini büyüt.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-512.png">
@@ -44,7 +44,7 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}[hidden]{display:no
 @keyframes in{from{transform:scale(.6);opacity:0}}
 #home{background:#0f6f6b}
 #stage{position:absolute;left:0;width:100%;aspect-ratio:780/1690;background:url(art/home.webp) center/100% 100%}
-#logo{position:absolute;z-index:3;left:50%;width:min(66%,300px);translate:-50% 0;top:calc(52px + env(safe-area-inset-top,0px));filter:drop-shadow(0 10px 10px #0006);animation:sway 5s ease-in-out infinite}@keyframes sway{50%{transform:rotate(1.6deg) scale(1.02)}}
+#logo{position:absolute;z-index:3;left:50%;width:min(70%,330px);translate:-50% 0;top:calc(52px + env(safe-area-inset-top,0px));filter:drop-shadow(0 10px 10px #0006);animation:sway 5s ease-in-out infinite}@keyframes sway{50%{transform:rotate(1.6deg) scale(1.02)}}
 .dep{position:absolute;display:block}
 .dep img{position:absolute;translate:-50% -92%;filter:drop-shadow(0 4px 2px #5a2b0a66)}
 .dep b{position:absolute;translate:-50% -88%;white-space:nowrap;background:linear-gradient(#fff,#ffeccb);border:2px solid #b9743a;border-radius:9px;padding:0 7px;font-size:13px;line-height:21px;font-weight:800;display:flex;align-items:center;gap:3px;box-shadow:0 3px 0 #8c5226}
@@ -56,7 +56,7 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}[hidden]{display:no
 #play{position:absolute;left:35%;right:6%;translate:0 -46%;font-size:32px;line-height:1.05;border-radius:26px;padding:10px 10px 13px}#play small{display:block;font-size:16px;font-weight:800}
 #side{position:absolute;right:12px;top:calc(66px + env(safe-area-inset-top,0px));display:grid;gap:16px;z-index:6}
 #side2{position:absolute;left:12px;top:calc(66px + env(safe-area-inset-top,0px));display:grid;gap:16px;z-index:6}
-@media(max-height:720px){#logo{width:min(44%,190px)}}
+@media(max-height:720px){#logo{width:min(56%,230px)}}
 #way{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:7;background:linear-gradient(#fffaf0,#ffe6bd);border:3px solid #fff;border-radius:24px;box-shadow:0 0 0 3px #b0703b,0 6px 0 3px #8c5226,0 12px 16px #0005;padding:9px 12px 10px;display:block}
 #zones,#dots{display:flex;align-items:center}#zones{margin-bottom:9px}
 #zones span{width:clamp(31px,9vw,40px);height:clamp(31px,9vw,40px);flex:none;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #b0703b;background-size:cover;background-position:50% 42%;display:grid;place-items:center;overflow:hidden}
@@ -66,12 +66,12 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}[hidden]{display:no
 #dots span{position:relative;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#c3ccd2;box-shadow:0 2px 0 #7d6a50;display:grid;place-items:center;flex:none}#dots svg{width:15px}#dots .ok{background:#4fbb2f}#dots .hard{background:#ff8a6b}#dots .hard.ok{background:#4fbb2f}#dots .no img{width:17px}
 #dots .now{width:36px;height:36px;background:#ffc922;animation:pul .7s infinite alternate}#dots .now img{width:29px}
 </style>
-<div class="screen" id="splash"><img src="art/logo.webp" alt="DM Market"><div><i id="load"></i></div></div>
+<div class="screen" id="splash"><img src="art/logo.webp" alt="Dükkan Macerası"><div><i id="load"></i></div></div>
 <main class="screen" id="home" hidden>
  <div id="stage"><div id="deps"></div><div class="walk"><img id="w1" alt=""></div><div class="walk"><img id="w2" alt=""></div><img id="mouse" src="img/hamster.webp" alt="Marketçi fare"><button class="btn green" id="play">Oyna<small id="lv">Bölüm 1</small></button></div>
  <button id="way"><div id="zones"></div><div id="dots"></div></button>
  <div class="top"><button class="pill" id="pCoin" aria-label="Para, mağazayı aç"><img src="img/coin.webp" alt=""><span id="coins">0</span><b class="plus">+</b></button><span class="pill"><img src="img/star.webp" alt="Yıldız"><span id="stars">0</span></span><span class="sp"></span><button class="ic" id="bSet" aria-label="Ayarlar"><img src="img/gear.webp" alt=""></button></div>
- <img id="logo" src="art/logo.webp" alt="DM Market">
+ <img id="logo" src="art/logo.webp" alt="Dükkan Macerası">
  <div id="side2"><button class="ic" id="bMap" aria-label="Harita"><img src="img/mapi.webp" alt=""></button><button class="ic" id="bShop" aria-label="Mağaza"><img src="img/cart.webp" alt=""></button></div>
  <div id="side"><button class="ic" id="bGift" aria-label="Günlük hediye"><img src="img/gift.webp" alt=""></button><button class="ic" id="bQuest" aria-label="Görevler"><img src="img/clip.webp" alt=""></button></div>
 </main>
