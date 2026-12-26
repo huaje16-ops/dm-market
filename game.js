@@ -5,7 +5,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = t => 
 const KEY = 'raf-ustasi-1', LANG = (() => { let l; try { l = (JSON.parse(localStorage.getItem(KEY)) || {}).lang; } catch {} return l || (/^tr/i.test(navigator.language || '') ? 'tr' : 'en'); })(), $t = (tr, en) => LANG === 'tr' ? tr : en;
 document.documentElement.lang = LANG;
 if (LANG !== 'tr') {
-  const A = { 'Marketçi fare': 'Shopkeeper', 'Para, mağazayı aç': 'Coins, open the store', 'Yıldız': 'Stars', 'Ayarlar': 'Settings', 'Harita': 'Map', 'Mağaza': 'Store', 'Günlük hediye': 'Daily gift', 'Görevler': 'Quests', 'Ana menü': 'Main menu', 'Para': 'Coins', 'Markete dön': 'Back to shop', 'Durdur': 'Pause', 'Süre': 'Time', 'Maskot': 'Mascot' };
+  const A = { 'Marketçi fare': 'Shopkeeper', 'Para, mağazayı aç': 'Coins, open the store', 'Yıldız': 'Stars', 'Ayarlar': 'Settings', 'Harita': 'Map', 'Mağaza': 'Store', 'Günlük hediye': 'Daily gift', 'Görevler': 'Quests', 'Ana menü': 'Main menu', 'Para': 'Coins', 'Markete dön': 'Back to shop', 'Durdur': 'Pause', 'Süre': 'Time', 'Maskot': 'Mascot', 'Mini oyunlar': 'Mini games', 'Başarımlar': 'Achievements' };
   document.querySelectorAll('[aria-label],[alt]').forEach(e => ['aria-label', 'alt'].forEach(k => { const v = A[e.getAttribute(k)]; if (v) e.setAttribute(k, v); }));
   document.querySelector('#shop2 h1').textContent = 'Store'; [['bHint', 'Hint'], ['bMag', 'Magnet'], ['bShuf', 'Shuffle']].forEach(([i, t]) => { $(i).childNodes[1].data = t; });
 }
@@ -35,6 +35,22 @@ const TW = {
   frost: ['ice', $t('Kalın buz', 'Thick ice'), $t('Buradaki buzlar daha kalın. Yanındaki, altındaki ya da üstündeki rafta üçlü yap, buz bir anda kırılsın.', 'The ice is thicker here. Make a match on the shelf beside, below or above it to shatter it at once.')],
   dark: ['ay', $t('Karanlık raf', 'Dark shelves'), $t('Karanlıkta ürünlerin sadece gölgesi görünür. Komşu rafta üçlü yapınca ışık yanar.', 'In the dark you only see the outlines. Make a match on a neighbouring shelf to turn on the light.')],
   swap: ['ufo', $t('Yerçekimi yok', 'Zero gravity'), $t('Her 7 hamlede bir iki ürün havalanıp yer değiştirir. Hangileri olduğu 3 hamle önceden görünür.', 'Every 7 moves two items float up and swap places. You can see which ones 3 moves ahead.')] };
+// ---------- yılbaşı: 20 Aralık - 15 Ocak arası kendiliğinden açılır ve kapanır ----------
+const NOW = new Date(), NY = (NOW.getMonth() === 11 && NOW.getDate() >= 20) ? NOW.getFullYear() + 1 : NOW.getMonth() === 0 && NOW.getDate() <= 15 ? NOW.getFullYear() : 0, NYG = ['agac', 'corap', 'atki', 'mum'], NYGIFT = B(2);
+// mini oyunlar: 3 yeni bölümde 1 bilet, her gün 1 bilet; biletli oyunda en çok MINI para
+const MINI = B(.3), TKMAX = 5;
+// başarımlar: [kimlik, simge, ad, anlatım, bronz/gümüş/altın hedefi, şu anki değer]
+const ACHR = [.3, .8, 2].map(B), ACH = [
+  ['win', 'trophy', $t('Esnaf', 'Shopkeeper'), n => $t(`${n} bölüm bitir`, `Finish ${n} levels`), [10, 30, 60], () => S.lvl - 1],
+  ['star', 'star', $t('Yıldız avcısı', 'Star hunter'), n => $t(`${n} yıldız topla`, `Collect ${n} stars`), [30, 90, 180], () => starSum()],
+  ['match', 'elma', $t('Raf ustası', 'Shelf master'), n => $t(`${n} üçlü yap`, `Make ${n} matches`), [100, 500, 2000], () => S.sa.match],
+  ['best', 'fire', $t('Durdurulamaz', 'Unstoppable'), n => $t(`${n}’li seri yap`, `Reach a ${n}x streak`), [5, 10, 20], () => S.sa.best],
+  ['cust', 'bell', $t('Güler yüz', 'Friendly face'), n => $t(`${n} müşteri sevindir`, `Serve ${n} customers`), [25, 150, 500], () => S.sa.cust],
+  ['box', 'box', $t('Meraklı', 'Curious'), n => $t(`${n} sürpriz kutu aç`, `Open ${n} mystery boxes`), [10, 60, 200], () => S.sa.box],
+  ['dep', 'cart', $t('Büyük dükkân', 'Big shop'), n => $t(`Reyonlarda toplam ${n} seviye`, `${n} department tiers in total`), [3, 9, 18], () => Object.values(S.dep).reduce((a, b) => a + b, 0)],
+  ['deco', 'kalp', $t('Dekoratör', 'Decorator'), n => $t(`${n} süs, maskot ya da efekt al`, `Own ${n} decorations, mascots or effects`), [1, 5, 12], () => Object.values(S.own).reduce((a, b) => a + b.length, 0)],
+  ['mini', 'oyun', $t('Oyuncu', 'Gamer'), n => $t(`${n} mini oyun oyna`, `Play ${n} mini games`), [3, 15, 50], () => S.sa.mini],
+  ['day', 'gift', $t('Sadık esnaf', 'Loyal keeper'), n => $t(`${n} gün üst üste hediye al`, `Collect gifts ${n} days in a row`), [3, 7, 30], () => S.sa.day]];
 const WHO = ['kedi', 'kopek', 'panda', 'tavsan', 'tilki', 'koala', 'aslan', 'kaplan', 'inek', 'ayi', 'maymun', 'kurbaga', 'civciv'];
 const QUESTS = [{ k: 'match', n: 40, t: $t('40 üçlü topla', 'Make 40 matches'), r: QUEST, i: 'elma' }, { k: 'win', n: 3, t: $t('3 bölüm bitir', 'Finish 3 levels'), r: QUEST, i: 'trophy' }, { k: 'box', n: 4, t: $t('4 sürpriz kutu aç', 'Open 4 mystery boxes'), r: QUEST, i: 'box' }, { k: 'combo', n: 2, t: $t('2 kez 4’lü seri yap', 'Reach a 4x streak twice'), r: QUEST, i: 'fire' }, { k: 'star', n: 6, t: $t('6 yıldız kazan', 'Earn 6 stars'), r: QUEST, i: 'star' }, { k: 'cust', n: 10, t: $t('10 müşteriyi sevindir', 'Serve 10 customers'), r: QUEST, i: 'bell' }];
 const BST = { hint: ['bHint', B(.3)], mag: ['bMag', B(.6)], shuf: ['bShuf', B(.4)], frz: ['bFrz', B(.4)] }, WORD = ['', '', $t('Güzel!', 'Nice!'), $t('Harika!', 'Great!'), $t('Süper!', 'Super!'), $t('Müthiş!', 'Amazing!'), $t('Efsane!', 'Legendary!')];
@@ -45,6 +61,9 @@ const PACKS = [[$t('Başlangıç paketi', 'Starter pack'), { hint: 2, mag: 1, sh
 const DECO = {
   mas: [$t('Maskot', 'Mascot'), [['hamster', $t('Fare', 'Mouse'), 0], ['kedi', $t('Kedi', 'Cat'), B(3)], ['tavsan', $t('Tavşan', 'Rabbit'), B(4)], ['panda', $t('Panda', 'Panda'), B(5)], ['tilki', $t('Tilki', 'Fox'), B(6)], ['koala', $t('Koala', 'Koala'), B(8)], ['kaplan', $t('Kaplan', 'Tiger'), B(10)], ['aslan', $t('Aslan', 'Lion'), B(12)]]],
   tema: [$t('Market teması', 'Shop theme'), [['klasik', $t('Klasik', 'Classic'), 0], ['seker', $t('Şeker', 'Candy'), B(6)], ['okyanus', $t('Okyanus', 'Ocean'), B(9)], ['luks', $t('Lüks', 'Luxury'), B(15)]]],
+  tabela: [$t('Tabela', 'Sign'), [['klasik', $t('Ahşap', 'Wooden'), 0], ['cicek', $t('Çiçekli', 'Flowers'), B(4)], ['neon', $t('Neon', 'Neon'), B(7)], ['altin', $t('Altın', 'Golden'), B(12)]]],
+  duvar: [$t('Duvar', 'Walls'), [['klasik', $t('Düz boya', 'Plain paint'), 0], ['cizgili', $t('Çizgili', 'Stripes'), B(4)], ['tugla', $t('Tuğla', 'Bricks'), B(7)], ['yildizli', $t('Yıldızlı gece', 'Starry night'), B(10)]]],
+  zemin: [$t('Zemin', 'Floor'), [['klasik', $t('Karo', 'Tiles'), 0], ['pastel', $t('Pastel karo', 'Pastel tiles'), B(4)], ['ahsap', $t('Ahşap', 'Wood'), B(6)], ['dama', $t('Dama', 'Checkers'), B(9)]]],
   fx: [$t('Patlama efekti', 'Match effect'), [['konfeti', $t('Konfeti', 'Confetti'), 0], ['balon', $t('Baloncuk', 'Bubbles'), B(3)], ['kalp', $t('Kalp', 'Hearts'), B(4)], ['star', $t('Yıldız', 'Stars'), B(5)]]] };
 // Maskot özellikleri. p: her üçlüde çıkma şansı, max: bölüm başına en çok kaç kez. p yoksa özellik hep açık.
 const POWER = {
@@ -62,17 +81,22 @@ const zone = l => Math.floor((l - 1) / 10) % 6;
 
 // ---------- kayıt ----------
 const day = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-const S = Object.assign({ lvl: 1, coins: 0, b: {}, dep: {}, snd: true, mus: true, vib: true, gift: '', streak: 0, q: null, seen: {}, st: {}, ws: 0, own: {}, use: {}, deal: '', run: null, fin: 0, fest: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const S = Object.assign({ lvl: 1, coins: 0, b: {}, dep: {}, snd: true, mus: true, vib: true, gift: '', streak: 0, q: null, seen: {}, st: {}, ws: 0, own: {}, use: {}, deal: '', run: null, fin: 0, fest: 0, sa: null, ac: {}, an: {}, tk: 2, tw: 0, td: '', mb: {}, nys: 0, nyg: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 if (S.run && S.run.v !== 2) S.run = null; // eski kuralların yarım bölümü
 S.b = Object.assign({ hint: 3, mag: 2, shuf: 2, frz: 2, jok: 0, kal: 0 }, S.b);
-S.use = Object.assign({ mas: 'hamster', tema: 'klasik', fx: 'konfeti' }, S.use);
+S.use = Object.assign({ mas: 'hamster', tema: 'klasik', fx: 'konfeti', tabela: 'klasik', duvar: 'klasik', zemin: 'klasik' }, S.use);
+// eski oyuncunun üçlü sayısı bitirdiği bölümlerden hesaplanır
+if (!S.sa) { S.sa = { match: 0, best: 0, cust: 0, box: 0, mini: 0, day: S.streak || 0 }; for (let l = 1; l < S.lvl; l++) S.sa.match += Engine.config(l).triples; }
 const owns = (k, id) => DECO[k][1][0][0] === id || (S.own[k] || []).includes(id), homeArt = t => `art/home${t === 'klasik' ? '' : '_' + t}.webp`;
+// dükkân katmanları: üstten alta yılbaşı, tabela, duvar, zemin, tema
+const homeBg = (o = {}, plain) => { const u = { ...S.use, ...o }; return [!plain && NY && 'art/yilbasi.webp', ...['tabela', 'duvar', 'zemin'].map(k => u[k] !== 'klasik' && `art/${k}_${u[k]}.webp`), homeArt(u.tema)].filter(Boolean); }, bgCss = a => a.map(x => `url(${x})`).join(',');
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 function quests() {
   if (!S.q || S.q.d !== day()) { const n = Math.floor(Date.now() / 864e5); S.q = { d: day(), l: [0, 1, 2].map(i => ({ i: (n + i * 2) % 6, p: 0, c: false })) }; save(); }
   return S.q.l;
 }
-const track = (k, n = 1) => quests().forEach(q => { if (QUESTS[q.i].k === k) q.p = Math.min(QUESTS[q.i].n, q.p + n); });
+const track = (k, n = 1) => { if (k in S.sa) S.sa[k] += n; quests().forEach(q => { if (QUESTS[q.i].k === k) q.p = Math.min(QUESTS[q.i].n, q.p + n); }); };
+const tier = a => a[4].filter(n => a[5]() >= n).length, achDot = () => ACH.some(a => tier(a) > (S.ac[a[0]] || 0));
 const buzz = p => { try { S.vib && navigator.vibrate && navigator.vibrate(p); } catch {} };
 const starSum = () => Object.values(S.st).reduce((a, b) => a + b, 0);
 
@@ -99,7 +123,7 @@ function dlg(title, html, acts) { open = true; $('box').innerHTML = `<h2>${title
   acts.filter(Boolean).forEach(([t, f, cls = '', off]) => { const b = document.createElement('button'); b.className = cls === 'lnk' ? 'lnk' : 'btn ' + cls; b.innerHTML = t; b.disabled = !!off; b.onclick = () => { Snd.tap(); f(); }; w.append(b); }); $('dlg').hidden = false; }
 const close = () => { open = false; $('dlg').hidden = true; }, cost = n => `<span class="c">${im('coin')}${n}</span>`;
 function wipe(f) { if (wiping) return; if (calm) return f(); wiping = true; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); Snd.wipe(); setTimeout(f, 460); setTimeout(() => { wiping = false; w.classList.remove('go'); }, 960); }
-const show = id => ['home', 'map', 'game', 'splash', 'shop2'].forEach(i => $(i).hidden = i !== id);
+const show = id => ['home', 'map', 'game', 'splash', 'shop2', 'mini'].forEach(i => $(i).hidden = i !== id);
 
 // ---------- market (ana ekran) ----------
 const pool = () => BASE.concat(...DEPTS.filter(d => S.dep[d.id]).map(d => d.it));
@@ -117,7 +141,7 @@ const TICK = '<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" str
 const lerp = (a, b, t) => a + (b - a) * t;
 function home() {
   G = null; show('home'); if (S.lvl > 60 && !S.fin) reward(60);
-  $('crown').hidden = !S.fin; $('crown').style.top = DESK + 1 + '%'; if (S.fest) setTimeout(() => !G && !open && !$('home').hidden && fest(), 700); $('coins').textContent = S.coins; $('stars').textContent = starSum(); Snd.theme(0);
+  $('crown').hidden = !S.fin || !!NY; $('hat').hidden = !NY; $('hat').style.top = DESK + 1 + '%'; $('bMini').classList.toggle('dot', tickets() > 0); $('bAch').classList.toggle('dot', achDot()); $('crown').style.top = DESK + 1 + '%'; if (S.fest) setTimeout(() => !G && !open && !$('home').hidden && fest(), 700); else if (NY && (S.nys !== NY || (NOW.getMonth() === 0 && S.nyg !== NY))) setTimeout(() => !G && !open && !wiping && !$('home').hidden && newYear(), 800); $('coins').textContent = S.coins; $('stars').textContent = starSum(); Snd.theme(0);
   const l = S.run ? S.run.level : S.lvl; $('play').firstChild.data = S.run ? $t('Devam et', 'Continue') : $t('Oyna', 'Play'); $('play').style.fontSize = S.run ? '25px' : ''; $('lv').textContent = $t(`Bölüm ${l}`, `Level ${l}`);
   $('play').className = 'btn ' + (Engine.config(l).hard ? 'red' : 'green');
   progress();
@@ -126,7 +150,7 @@ function home() {
   // sahneyi ekrana oturt: tezgâh her ekran boyunda altta görünsün
   const W = $('home').clientWidth, H = $('home').clientHeight, h = W * 1690 / 780, st = $('stage'), wd = wide(); (wd ? $('home') : st).append($('play'));
   if (wd) { const w = st.offsetWidth, sh = w * 1690 / 780; st.style.top = Math.min(0, Math.max(H - sh, H * .5 - sh * .5)) + 'px'; } else st.style.top = Math.min(0, Math.max(H - h, H - $('way').offsetHeight - 46 - h * (DESK + 3) / 100)) + 'px';
-  $('mouse').src = `img/${S.use.mas}.webp`; st.style.backgroundImage = `url(${homeArt(S.use.tema)})`; $('bShop').classList.toggle('dot', S.deal !== day()); $('mouse').style.top = DESK + 1 + '%'; $('play').style.top = wd ? '' : DESK + '%';
+  $('mouse').src = `img/${S.use.mas}.webp`; st.style.backgroundImage = bgCss(homeBg()); $('bShop').classList.toggle('dot', S.deal !== day()); $('mouse').style.top = DESK + 1 + '%'; $('play').style.top = wd ? '' : DESK + '%';
   $('deps').innerHTML = DEPTS.map((d, k) => { const lv = S.dep[d.id] || 0, c = depCost(d), [a, b, s, lo, hi] = POS[d.id], x0 = Math.min(lo[0], hi[0]), y0 = hi[1] - 1, w = b[0] - a[0], n = lv ? lv + 1 : 3, bw = hi[0] - lo[0], bh = lo[1] - y0;
     const X = x => (x - x0) / bw * 100 + '%', Y = y => (y - y0) / bh * 100 + '%';
     return `<button class="dep ${lv ? '' : 'off'} ${c && S.coins >= c ? 'can' : ''}" data-d="${d.id}" aria-label="${d.n}" style="left:${x0}%;top:${y0}%;width:${bw}%;height:${bh}%;z-index:${k >> 1}">${d.it.slice(0, n).map((t, i) => `<img class="p" src="img/${t}.webp" alt="" style="left:${X(n < 2 ? (a[0] + b[0]) / 2 : lerp(a[0] - 1, b[0] + 1, i / (n - 1)))};top:${Y(a[1])};width:${w / bw * (n > 3 ? 40 : 44)}%">`).join('')}<b style="left:${X(s[0])};top:${Y(s[1])}">${d.n}${lv ? im('star').repeat(lv) : im('coin') + c}</b></button>`; }).join('');
@@ -140,13 +164,13 @@ function settings(game) { dlg(game ? $t('Mola', 'Paused') : $t('Ayarlar', 'Setti
   $('box').querySelectorAll('.set').forEach(b => b.onclick = () => { S[b.dataset.k] = !S[b.dataset.k]; b.classList.toggle('on', S[b.dataset.k]); b.setAttribute('aria-checked', S[b.dataset.k]); save(); Snd.set(S.snd, S.mus); Snd.tap(); buzz(30); }); }
 // her şeyi siler; yalnızca müzik, ses ve titreşim tercihi kalır
 function resetAsk() { dlg($t('Emin misin?', 'Are you sure?'), `<img class="big" style="margin-top:16px" src="img/sad.webp" alt="">${$t(`<p>Bölüm ${S.lvl}, ${S.coins} para, ${starSum()} yıldız ve aldığın her şey silinir. Bu geri alınamaz.</p>`, `<p>Level ${S.lvl}, ${S.coins} coins, ${starSum()} stars and everything you bought will be deleted. This cannot be undone.</p>`)}`, [[$t('Vazgeç', 'Cancel'), close, 'green'], [$t('Evet, sıfırla', 'Yes, reset'), () => { close(); wipe(() => {
-  const b = { hint: 3, mag: 2, shuf: 2, frz: 2, jok: 0, kal: 0 }; Object.assign(S, { lvl: 1, coins: 0, b, dep: {}, gift: '', streak: 0, q: null, seen: {}, st: {}, ws: 0, own: {}, use: { mas: 'hamster', tema: 'klasik', fx: 'konfeti' }, deal: '', inc: [], run: null, fin: 0, fest: 0 }); save(); start(1); }); }, 'red']]); }
+  const b = { hint: 3, mag: 2, shuf: 2, frz: 2, jok: 0, kal: 0 }; Object.assign(S, { lvl: 1, coins: 0, b, dep: {}, gift: '', streak: 0, q: null, seen: {}, st: {}, ws: 0, own: {}, use: { mas: 'hamster', tema: 'klasik', fx: 'konfeti', tabela: 'klasik', duvar: 'klasik', zemin: 'klasik' }, deal: '', inc: [], run: null, fin: 0, fest: 0, sa: { match: 0, best: 0, cust: 0, box: 0, mini: 0, day: 0 }, ac: {}, an: {}, tk: 2, tw: 0, td: '', mb: {} }); save(); start(1); }); }, 'red']]); }
 $('mouse').onclick = () => { Snd.tap(); dlg(masName(S.use.mas), `<img class="big" style="margin-top:16px" src="img/${S.use.mas}.webp" alt=""><p><b>${POWER[S.use.mas].n}</b><br>${powTxt(S.use.mas)}</p>`, [[$t('Tamam', 'OK'), close, 'green'], [$t('Diğer maskotlar', 'Other mascots'), () => { close(); wipe(() => shop('mas')); }, 'plain']]); };
 $('bSet').onclick = () => { Snd.tap(); settings(); };
 $('bGift').onclick = () => { Snd.tap(); const got = S.gift === day(), y = new Date(); y.setDate(y.getDate() - 1); const n = got ? S.streak : S.gift === day(y) ? S.streak + 1 : 1, pos = (n - 1) % 7, c = DAYS[pos], k = ['hint', 'mag', 'shuf', 'frz'][n % 4];
   const row = `<div class="days">${[0, 1, 2, 3, 4, 5, 6].map(i => `<div class="${i < pos || (got && i === pos) ? 'on' : i === pos ? 'now' : ''}">${$t(`${i + 1}. gün`, `Day ${i + 1}`)}${im(i === 6 ? 'gift' : 'coin')}${DAYS[i]}</div>`).join('')}</div>`;
   if (got) return dlg($t('Günlük hediye', 'Daily gift'), `${row}${$t(`<p>Bugünkünü aldın, yarın yenisi var.</p>`, `<p>You got today’s gift. Come back tomorrow for a new one.</p>`)}`, [[$t('Tamam', 'OK'), close, 'green']]);
-  dlg($t('Günlük hediye', 'Daily gift'), `${row}<div class="gain">${im('coin')}${c} ${im({ hint: 'bulb', mag: 'magnet', shuf: 'shuffle', frz: 'hourglass' }[k])}1</div>`, [[$t('Al', 'Collect'), () => { S.gift = day(); S.streak = n; S.coins += c; S.b[k]++; save(); close(); const f = mid($('stage')); home(); $('coins').textContent = S.coins - c; coins(f[0], innerHeight / 2, $('coins'), 10, () => $('coins').textContent = S.coins); }, 'green']]); };
+  dlg($t('Günlük hediye', 'Daily gift'), `${row}<div class="gain">${im('coin')}${c} ${im({ hint: 'bulb', mag: 'magnet', shuf: 'shuffle', frz: 'hourglass' }[k])}1</div>`, [[$t('Al', 'Collect'), () => { S.gift = day(); S.streak = n; S.sa.day = Math.max(S.sa.day, n); S.coins += c; S.b[k]++; save(); close(); const f = mid($('stage')); home(); $('coins').textContent = S.coins - c; coins(f[0], innerHeight / 2, $('coins'), 10, () => $('coins').textContent = S.coins); }, 'green']]); };
 function questDlg() { dlg($t('Günün görevleri', 'Daily quests'), `<div style="height:14px"></div>${quests().map((q, i) => { const Q = QUESTS[q.i]; return `<div class="q">${im(Q.i)}<span>${Q.t}</span><span class="bar"><i style="width:${q.p / Q.n * 100}%"></i><b>${q.p}/${Q.n}</b></span><button class="btn green" data-q="${i}" ${q.c || q.p < Q.n ? 'disabled' : ''}>${q.c ? $t('Alındı', 'Claimed') : `<span class="c" style="margin:0">${im('coin')}${Q.r}</span>`}</button></div>`; }).join('')}`, [[$t('Kapat', 'Close'), close, 'plain']]);
   $('box').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const q = quests()[b.dataset.q]; q.c = true; S.coins += QUESTS[q.i].r; save(); burst(...mid(b), 24, 6, 1); Snd.coin(); home(); questDlg(); }); }
 $('bQuest').onclick = () => { Snd.tap(); questDlg(); };
@@ -155,7 +179,7 @@ function lic() { fetch($t('lisanslar.txt', 'licenses.txt')).then(r => r.text()).
 // ---------- mağaza ----------
 let tab = 'yar';
 function shop(t) {
-  tab = t || tab; show('shop2'); $('sc').textContent = S.coins; $('tabs').innerHTML = [['yar', $t('Yardımcılar', 'Boosters')], ['mas', $t('Maskot', 'Mascot')], ['tema', $t('Tema', 'Theme')], ['fx', $t('Efekt', 'Effect')]].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+  tab = t || tab; show('shop2'); $('sc').textContent = S.coins; $('tabs').innerHTML = [['yar', $t('Yardımcılar', 'Boosters')], ['mas', $t('Maskot', 'Mascot')], ['tema', $t('Süsleme', 'Decor')], ['fx', $t('Efekt', 'Effect')]].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
   const buy = (c, a, off) => `<button class="btn ${S.coins >= c ? 'green' : 'plain'}" ${a} ${off ? 'disabled' : ''}>${off || `<span class="c" style="margin:0">${im('coin')}${c}</span>`}</button>`;
   let h = '';
   if (tab === 'yar') {
@@ -163,7 +187,7 @@ function shop(t) {
     h = `<div class="deal"><div class="art">${im(g[1])}<b>x2</b></div><div>${$t(`<h3>Günün fırsatı</h3><p>2 adet ${g[2]}, yüzde 40 indirimli</p>`, `<h3>Deal of the day</h3><p>2 × ${g[2]}, 40% off</p>`)}</div>${buy(c, `data-deal="${g[0]}" data-c="${c}"`, got && $t('Alındı', 'Claimed'))}</div>`
       + PACKS.map(([t, o, c], i) => `<div class="pack"><h3>${t} <small>${$t(`%${PACKS[i][3] * 100} indirimli`, `${PACKS[i][3] * 100}% off`)}</small></h3><div class="row">${Object.entries(o).map(([k, v]) => `<span>${im(GOODS.find(x => x[0] === k)[1])}<b>${v}</b></span>`).join('')}</div>${buy(c, `data-pack="${i}"`)}</div>`).join('')
       + '<div class="grid">' + GOODS.map(([k, i, n, d, c]) => `<div class="card"><em>${S.b[k]}</em>${im(i)}<h3>${n}</h3><p>${d}</p>${buy(c, `data-one="${k}"`)}</div>`).join('') + '</div>';
-  } else h = `<div class="grid ${tab}">` + DECO[tab][1].map(([id, n, c]) => { const on = S.use[tab] === id, o = owns(tab, id); return `<div class="card ${on ? 'sel' : ''}">${tab === 'tema' ? `<i class="pv" style="background-image:url(${homeArt(id)})"></i>` : im(id)}<h3>${n}</h3>${tab === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}${o ? `<button class="btn ${on ? 'plain' : ''}" data-use="${id}" ${on ? 'disabled' : ''}>${on ? $t('Seçili', 'Selected') : $t('Seç', 'Select')}</button>` : buy(c, `data-deco="${id}"`)}</div>`; }).join('') + '</div>';
+  } else h = (tab === 'tema' ? ['tema', 'tabela', 'duvar', 'zemin'] : [tab]).map(g => `${tab === 'tema' ? `<h2 class="gh">${DECO[g][0]}</h2>` : ''}<div class="grid ${g}">` + DECO[g][1].map(([id, n, c]) => { const on = S.use[g] === id, o = owns(g, id); return `<div class="card ${on ? 'sel' : ''}">${tab === 'tema' ? `<i class="pv ${g}" style="background-image:${bgCss(homeBg({ [g]: id }, 1))}"></i>` : im(id)}<h3>${n}</h3>${g === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}${o ? `<button class="btn ${on ? 'plain' : ''}" data-g="${g}" data-use="${id}" ${on ? 'disabled' : ''}>${on ? $t('Seçili', 'Selected') : $t('Seç', 'Select')}</button>` : buy(c, `data-g="${g}" data-deco="${id}"`)}</div>`; }).join('') + '</div>').join('');
   $('shelf').innerHTML = h;
 }
 function spend(c, b) { if (S.coins < c) { Snd.bad(); dlg($t('Para yetmiyor', 'Not enough coins'), `<div class="gain" style="margin-top:16px">${im('coin')}${c - S.coins}</div>${$t(`<p>Bu kadar daha lazım. Senin kazancınla yaklaşık <b>`, `<p>That is how much you still need. At your pace, about <b>`)}${Math.max(1, Math.ceil((c - S.coins) / ((S.inc || [100]).reduce((a, b) => a + b, 0) / (S.inc || [100]).length)))}${$t(` bölüm</b> eder.</p>`, ` levels</b>.</p>`)}`, [[$t('Oynamaya git', 'Go play'), () => { close(); wipe(home); }, 'green'], [$t('Kapat', 'Close'), close, 'lnk']]); return false; } S.coins -= c; const p = mid(b); burst(...p, 26, 7, 1); Snd.coin(); buzz(25); return true; }
@@ -172,12 +196,99 @@ $('shelf').onclick = e => { const b = e.target.closest('button'); if (!b || b.di
   if (d.one) { if (spend(GOODS.find(x => x[0] === d.one)[4], b)) S.b[d.one]++; else return; }
   else if (d.deal) { if (S.deal !== day() && spend(+d.c, b)) { S.b[d.deal] += 2; S.deal = day(); } else return; }
   else if (d.pack) { const p = PACKS[d.pack]; if (spend(p[2], b)) for (const k in p[1]) S.b[k] += p[1][k]; else return; }
-  else if (d.use) { S.use[tab] = d.use; Snd.bell(); if (tab === 'fx') burst(...mid(b), 30, 8, 1); }
-  else if (d.deco) { const [id, n, c] = DECO[tab][1].find(x => x[0] === d.deco); if (S.coins < c) return spend(c, b);
-    const k = tab; return dlg(n, `${k === 'tema' ? `<i class="pv big2" style="background-image:url(${homeArt(id)})"></i>` : `<img class="big" style="margin-top:16px" src="img/${id}.webp" alt="">`}${k === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}`, [[$t('Satın al', 'Buy') + cost(c), () => { const x = $('box').querySelector('.btn'); if (!spend(c, x)) return; (S.own[k] = S.own[k] || []).push(id); S.use[k] = id; save(); close(); shop(); Snd.win(); }, 'green'], [$t('Vazgeç', 'Cancel'), close, 'plain']]); }
+  else if (d.use) { S.use[d.g] = d.use; Snd.bell(); if (d.g === 'fx') burst(...mid(b), 30, 8, 1); }
+  else if (d.deco) { const [id, n, c] = DECO[d.g][1].find(x => x[0] === d.deco); if (S.coins < c) return spend(c, b);
+    const k = d.g; return dlg(n, `${tab === 'tema' ? `<i class="pv big2 ${k}" style="background-image:${bgCss(homeBg({ [k]: id }, 1))}"></i>` : `<img class="big" style="margin-top:16px" src="img/${id}.webp" alt="">`}${k === 'mas' ? `<p><b>${POWER[id].n}</b><br>${powTxt(id)}</p>` : ''}`, [[$t('Satın al', 'Buy') + cost(c), () => { const x = $('box').querySelector('.btn'); if (!spend(c, x)) return; (S.own[k] = S.own[k] || []).push(id); S.use[k] = id; save(); close(); shop(); Snd.win(); }, 'green'], [$t('Vazgeç', 'Cancel'), close, 'plain']]); }
   save(); const y = $('shelf').scrollTop; shop(); $('shelf').scrollTop = y; };
 $('bShop').onclick = $('pCoin').onclick = () => { Snd.tap(); wipe(() => shop('yar')); };
 $('sBack').onclick = () => { Snd.tap(); wipe(home); };
+
+// ---------- başarımlar ----------
+const TIER = ['#c98a55', '#aab6c2', '#f3b51c'];
+function achDlg(y = 0) {
+  dlg($t('Başarımlar', 'Achievements'), `<div style="height:14px"></div>${ACH.map((a, i) => { const t = tier(a), c = S.ac[a[0]] || 0, k = Math.min(2, c < t ? c : t), v = a[5](), n = a[4][k], all = c >= 3; return `<div class="q ac">${im(a[1])}<span><b>${a[2]}</b>${all ? $t('Hepsi tamam', 'All done') : a[3](n)}<i class="md">${TIER.map((x, j) => `<u style="background:${j < c ? x : '#e4d6bd'}"></u>`).join('')}</i></span><span class="bar"><i style="width:${Math.min(100, v / n * 100)}%"></i><b>${Math.min(v, n)}/${n}</b></span><button class="btn green" data-a="${i}" ${all || t <= c ? 'disabled' : ''}>${all ? TICK : `<span class="c" style="margin:0">${im('coin')}${ACHR[k]}</span>`}</button></div>`; }).join('')}`, [[$t('Kapat', 'Close'), () => { close(); home(); }, 'plain']]);
+  const box = $('box').querySelector('.in'); box.scrollTop = y;
+  $('box').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = ACH[b.dataset.a], c = S.ac[a[0]] || 0; if (tier(a) <= c) return; S.coins += ACHR[c]; S.ac[a[0]] = c + 1; S.an[a[0]] = Math.max(S.an[a[0]] || 0, c + 1); save(); burst(...mid(b), 26, 7, 1); Snd.coin(); Snd.win(); $('coins').textContent = S.coins; achDlg(box.scrollTop); });
+}
+$('bAch').onclick = () => { Snd.tap(); achDlg(); };
+
+// ---------- yılbaşı ----------
+function newYear() {
+  const gift = NOW.getMonth() === 0 && S.nyg !== NY; S.nys = NY; if (gift) { S.nyg = NY; S.coins += NYGIFT; } save(); if (gift) { Snd.win(); [.2, .5, .8].forEach((x, i) => setTimeout(burst, 200 + i * 220, innerWidth * x, innerHeight * .28, 46, 10, 1)); }
+  dlg(gift ? $t(`Mutlu yıllar ${NY}!`, `Happy ${NY}!`) : $t('Yılbaşı geldi!', 'New Year is coming!'), gift ? `<img class="big" style="margin-top:14px" src="img/gift.webp" alt=""><div class="gain">${im('coin')}${NYGIFT}</div>${$t('<p>Yeni yıl hediyen kasana girdi. Bol kazançlı bir yıl olsun!</p>', '<p>Your New Year gift is in the till. Have a great year!</p>')}` : `<img class="big" style="margin-top:14px" src="img/agac.webp" alt="">${$t('<p>Dükkân süslendi, raflara yılbaşı ürünleri geldi. 1 Ocak’ta uğra, hediyen hazır olacak!</p>', '<p>The shop is decorated and New Year items are on the shelves. Come back on January 1 for your gift!</p>')}`, [[$t('Süper', 'Great'), () => { close(); home(); }, 'green']]);
+}
+if (NY) { document.body.classList.add('ny'); if (!calm) $('snow').innerHTML = Array.from({ length: 26 }, () => { const R = (a, b) => a + Math.random() * (b - a), d = R(7, 14); return `<i style="left:${R(0, 99)}%;--s:${R(.5, 1.3).toFixed(2)};animation-duration:${d.toFixed(1)}s;animation-delay:-${R(0, d).toFixed(1)}s"></i>`; }).join(''); }
+
+// ---------- mini oyunlar ----------
+function tickets() { if (S.td !== day()) { S.td = day(); S.tk = Math.min(TKMAX, S.tk + 1); save(); } return S.tk; }
+const MG = {
+  yakala: ['kruvasan', $t('Yakala', 'Catch it'), $t('Düşen ürünleri topla, buzdan kaç', 'Catch falling items, dodge the ice'), 35],
+  hafiza: ['kalp', $t('Hafıza', 'Memory'), $t('Aynı iki kartı bul', 'Find the matching pairs'), 12],
+  kule: ['box', $t('Koli kulesi', 'Box tower'), $t('Kolileri üst üste, tam yerine bırak', 'Drop the boxes right on top of each other'), 15] };
+let M = null; const miB = $('miB'), miC = $('miC'), miX = miC.getContext('2d'), pics = {}, pic = n => pics[n] || (pics[n] = Object.assign(new Image(), { src: `img/${n}.webp` }));
+function miniMenu() {
+  const t = tickets(), best = k => S.mb[k] == null ? '' : `${$t('Rekor', 'Best')}<br>${S.mb[k]}${k === 'hafiza' ? $t(' hamle', ' moves') : ''}`;
+  dlg($t('Mini oyunlar', 'Mini games'), `<div class="tk">${Array.from({ length: TKMAX }, (_, i) => `<i class="${i < t ? '' : 'x'}"></i>`).join('')}</div>${Object.entries(MG).map(([k, m]) => `<button class="mg" data-m="${k}">${im(m[0])}<b>${m[1]}</b><small>${m[2]}</small><em>${best(k)}</em></button>`).join('')}<p style="font-size:15px;margin:4px 0 12px">${t ? $t(`Biletle oynayınca en çok ${MINI} para kazanırsın. Her gün ve her 3 yeni bölümde 1 bilet gelir.`, `A ticket game earns up to ${MINI} coins. You get a ticket every day and every 3 new levels.`) : $t('Biletin bitti ama ödülsüz oynayabilirsin. Her gün ve her 3 yeni bölümde 1 bilet gelir.', 'You are out of tickets, but you can still play for fun. You get a ticket every day and every 3 new levels.')}</p>`, [[$t('Kapat', 'Close'), close, 'plain']]);
+  $('box').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { Snd.tap(); close(); wipe(() => mini(b.dataset.m)); });
+}
+$('bMini').onclick = () => { Snd.tap(); miniMenu(); };
+$('miBack').onclick = () => { if (wiping || open) return; Snd.tap(); M = null; wipe(home); };
+function mini(k) {
+  G = null; show('mini'); Snd.theme(1); const pay = tickets() > 0; M = { k, pay, on: false, end: false, sc: 0, t: 0, W: miB.clientWidth, H: miB.clientHeight }; $('miG').innerHTML = ''; $('miN').textContent = MG[k][1]; miC.hidden = k === 'hafiza'; $('mini').style.backgroundImage = `linear-gradient(#fff7,#fff3),url(art/soft_${{ yakala: 'sahil', hafiza: 'bakkal', kule: 'firin' }[k]}.webp)`;
+  $('miH').textContent = { yakala: $t('Parmağını kaydır, ürünleri yakala!', 'Slide to catch the items!'), hafiza: '', kule: $t('Koliyi bırakmak için dokun!', 'Tap to drop the box!') }[k];
+  if (k === 'yakala') Object.assign(M, { x: M.W / 2, tx: M.W / 2, it: [], left: 30, nx: 0, ice: 0, pool: BASE.concat(...ZG.slice(1), NY ? NYG : []), pop: [] });
+  if (k === 'kule') { const w = Math.min(M.W * .46, 230); Object.assign(M, { st: [{ x: M.W / 2 - w / 2, w }], cur: null, cam: 0, h: 44, dir: 1, fall: [] }); next(); }
+  if (k === 'hafiza') memo(); miHud(); if (k !== 'hafiza') { M.lt = 0; requestAnimationFrame(miLoop); }
+}
+function miHud() { if (!M) return; const T = $('miT'); T.hidden = M.k === 'kule'; T.textContent = M.k === 'yakala' ? `${Math.ceil(M.left)} ${$t('sn', 's')}` : $t(`${M.sc} hamle`, `${M.sc} moves`); $('miS').hidden = M.k === 'hafiza'; $('miS').lastElementChild.textContent = M.sc; }
+// ödül: hedefe yaklaştıkça artar, hedefi tutturan hepsini alır
+function miEnd() {
+  if (!M || M.end) return; M.end = true; const k = M.k, sc = M.sc, goal = MG[k][3], m = M, r = k === 'hafiza' ? 1 - Math.max(0, sc - goal) / 14 : sc / goal, c = m.pay ? Math.max(5, Math.min(MINI, Math.round(r * MINI / 5) * 5)) : 0, old = S.mb[k], rec = old == null || (k === 'hafiza' ? sc < old : sc > old);
+  if (m.pay) S.tk--; S.coins += c; S.sa.mini++; if (rec) S.mb[k] = sc; save(); setTimeout(() => { if (M !== m) return; if (r >= .5) Snd.win(); else Snd.star(1); if (rec) burst(innerWidth / 2, innerHeight * .3, 50, 10, 1);
+    dlg(rec ? $t('Yeni rekor!', 'New best!') : $t('Bitti!', 'Finished!'), `<img class="big" style="margin-top:14px" src="img/${rec ? 'trophy' : MG[k][0]}.webp" alt=""><div class="sts" style="grid-template-columns:1fr 1fr"><div><b>${sc}</b>${{ yakala: $t('puan', 'points'), hafiza: $t('hamle', 'moves'), kule: $t('kat', 'floors') }[k]}</div><div><b>${S.mb[k]}</b>${$t('rekorun', 'your best')}</div></div>${c ? `<div class="gain">${im('coin')}+${c}</div>` : $t('<p>Biletsiz oynadın, bu sefer ödül yok.</p>', '<p>You played without a ticket, so no reward this time.</p>')}`, [[S.tk ? $t(`Tekrar oyna (${S.tk} bilet)`, `Play again (${S.tk} ${S.tk === 1 ? 'ticket' : 'tickets'})`) : $t('Ödülsüz tekrar oyna', 'Play again for fun'), () => { close(); mini(k); }, 'green'], [$t('Markete dön', 'Back to shop'), () => { close(); M = null; wipe(home); }, 'plain']]); }, k === 'hafiza' ? 700 : 500);
+}
+function miLoop(now) {
+  if (!M || M.end || $('mini').hidden) { if (M && M.end) miDraw(); return; } const dt = Math.min(.05, (now - (M.lt || now)) / 1000); M.lt = now;
+  if (!open && !document.hidden) { if (M.k === 'yakala') catchStep(dt); else towerStep(dt); } miDraw(); requestAnimationFrame(miLoop);
+}
+// yakala: ürün 1, altın 3 puan; buz 1 saniye dondurur
+function catchStep(dt) {
+  const m = M, s = Math.min(76, m.W * .17); if (!m.on) return; m.left -= dt; m.t += dt; if (m.ice > 0) m.ice -= dt; else m.x += (m.tx - m.x) * Math.min(1, dt * 16);
+  if ((m.nx -= dt) <= 0) { m.nx = Math.max(.34, .72 - m.t * .014); const q = Math.random(); m.it.push({ x: s * .6 + Math.random() * (m.W - s * 1.2), y: -s, k: q < .2 ? 'ice' : q < .3 ? 'coin' : m.pool[Math.floor(Math.random() * m.pool.length)], v: m.H * (.36 + m.t * .011) * (.85 + Math.random() * .3), a: Math.random() * 6, s: s * .82 }); }
+  const by = m.H - s * 1.15; m.it = m.it.filter(o => { o.y += o.v * dt; o.a += dt * 2; if (o.y > by - s * .35 && o.y < by + s * .6 && Math.abs(o.x - m.x) < s * .78) { if (o.k === 'ice') { m.ice = 1; Snd.ice(); buzz([40, 30, 40]); } else { m.sc += o.k === 'coin' ? 3 : 1; o.k === 'coin' ? Snd.coin() : Snd.pick(); m.pop.push({ x: o.x, y: by - s * .5, t: 0, v: o.k === 'coin' ? '+3' : '+1' }); } return false; } return o.y < m.H + s; });
+  m.pop = m.pop.filter(p => (p.t += dt) < .6); miHud(); if (m.left <= 0) { m.left = 0; miHud(); miEnd(); }
+}
+// kule: taşan kısım kesilir; tam denk gelirse kesilmez ve biraz geri uzar
+function next() { const m = M, p = m.st[m.st.length - 1]; m.dir = m.st.length % 2 ? 1 : -1; m.cur = { x: m.dir > 0 ? -p.w : m.W, w: p.w }; }
+function towerStep(dt) { const m = M, v = Math.min(m.W * 1.05, m.W * (.46 + m.sc * .024)); m.cur.x += m.dir * v * dt; if (m.cur.x > m.W - m.cur.w * .3) m.dir = -1; if (m.cur.x < -m.cur.w * .7) m.dir = 1; const want = Math.max(0, m.st.length * m.h - m.H * .42); m.cam += (want - m.cam) * Math.min(1, dt * 6); m.fall = m.fall.filter(f => { f.vy += 1500 * dt; f.y += f.vy * dt; f.a += dt * f.r; return f.y < m.H + 200; }); }
+function towerDrop() {
+  const m = M, c = m.cur, p = m.st[m.st.length - 1], d = c.x - p.x, y = m.H - 26 - (m.st.length + 1) * m.h + m.cam, cut = (x, w) => m.fall.push({ x, w, y, vy: 0, a: 0, r: d > 0 ? 2 : -2 });
+  if (Math.abs(d) >= p.w) { cut(c.x, c.w); m.cur = { x: -999, w: 1 }; m.miss = 1; Snd.lose(); buzz([60, 40, 60]); miEnd(); let n = 0; const f = () => { if (M !== m || n++ > 45) return; towerStep(.016); m.cur.x = -999; miDraw(); requestAnimationFrame(f); }; requestAnimationFrame(f); return; }
+  if (Math.abs(d) <= Math.max(5, p.w * .045)) { m.run = (m.run || 0) + 1; m.st.push({ x: p.x, w: Math.min(m.st[0].w, p.w + (m.run > 2 ? 10 : 0)), hit: 1 }); Snd.match(Math.min(6, m.run)); const b = miC.getBoundingClientRect(); burst(b.x + p.x + p.w / 2, b.y + y + m.h / 2, 12 + m.run * 3, 5, 1); }
+  else { m.run = 0; const w = p.w - Math.abs(d), x = d > 0 ? c.x : p.x; m.st.push({ x, w }); cut(d > 0 ? x + w : c.x, Math.abs(d)); Snd.put(); } buzz(12); m.sc++; miHud(); next();
+}
+const BOXC = ['#e0a15c', '#e8b06f', '#d79350'];
+function crate(x, y, w, h, i, hit) { const c = miX, r = Math.min(7, w / 2); c.fillStyle = BOXC[i % 3]; c.beginPath(); c.roundRect(x, y, w, h - 1, r); c.fill(); c.fillStyle = '#ffffff40'; c.fillRect(x + r, y + 2, Math.max(0, w - 2 * r), 4); c.fillStyle = '#7a451a55'; c.fillRect(x + 2, y + h - 7, Math.max(0, w - 4), 5); c.fillStyle = '#f7dfae'; const t = Math.min(26, w * .3); c.fillRect(x + w / 2 - t / 2, y, t, h - 1); if (hit) { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.roundRect(x + 1, y + 1, w - 2, h - 3, r); c.stroke(); } }
+function miDraw() {
+  const m = M; if (!m || m.k === 'hafiza') return; const d = Math.min(2, devicePixelRatio || 1), c = miX; if (miC.width !== Math.round(m.W * d) || miC.height !== Math.round(m.H * d)) { miC.width = m.W * d; miC.height = m.H * d; } c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, m.W, m.H); c.textAlign = 'center';
+  if (m.k === 'yakala') { const s = Math.min(76, m.W * .17), by = m.H - s * 1.15; c.fillStyle = '#c97a31'; c.fillRect(0, m.H - s * .34, m.W, s * .34); c.fillStyle = '#e8a857'; c.fillRect(0, m.H - s * .34, m.W, 6);
+    m.it.forEach(o => { c.save(); c.translate(o.x, o.y); c.rotate(Math.sin(o.a) * .25); c.drawImage(pic(o.k), -o.s / 2, -o.s / 2, o.s, o.s); c.restore(); });
+    c.fillStyle = '#0003'; c.beginPath(); c.ellipse(m.x, m.H - s * .3, s * .7, s * .12, 0, 0, 7); c.fill(); c.drawImage(pic(S.use.mas), m.x - s * .56, by - s * .82, s * 1.12, s * 1.12); if (NY) c.drawImage(pic('sapka'), m.x - s * .42, by - s * 1.16, s * .84, s * .7);
+    const w = s * 1.5, y = by + s * .02; c.fillStyle = '#b96a2b'; c.beginPath(); c.moveTo(m.x - w / 2, y); c.lineTo(m.x + w / 2, y); c.lineTo(m.x + w * .4, y + s * .42); c.lineTo(m.x - w * .4, y + s * .42); c.closePath(); c.fill(); c.strokeStyle = '#e6a45c'; c.lineWidth = 3; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(m.x - w / 2 + w * i / 6, y + 4); c.lineTo(m.x - w * .4 + w * .8 * i / 6, y + s * .4); c.stroke(); } c.fillStyle = '#e6a45c'; c.beginPath(); c.roundRect(m.x - w / 2 - 4, y - 5, w + 8, 11, 5); c.fill();
+    if (m.ice > 0) { c.globalAlpha = .75; c.drawImage(pic('ice'), m.x - s * .8, by - s * .3, s * 1.6, s * 1.5); c.globalAlpha = 1; }
+    c.font = '800 26px Baloo'; m.pop.forEach(p => { c.globalAlpha = 1 - p.t / .6; c.lineWidth = 6; c.strokeStyle = '#0b4d4f'; c.strokeText(p.v, p.x, p.y - p.t * 70); c.fillStyle = '#ffe04a'; c.fillText(p.v, p.x, p.y - p.t * 70); c.globalAlpha = 1; });
+  } else { const g = m.H - 26 + m.cam; c.fillStyle = '#c97a31'; c.fillRect(0, g, m.W, 400); c.fillStyle = '#e8a857'; c.fillRect(0, g, m.W, 6); m.st.forEach((b, i) => { const y = g - (i + 1) * m.h; if (y < m.H && y > -m.h) crate(b.x, y, b.w, m.h, i, b.hit); }); const y = g - (m.st.length + 1) * m.h; if (!m.miss) crate(m.cur.x, y, m.cur.w, m.h, m.st.length);
+    m.fall.forEach(f => { c.save(); c.translate(f.x + f.w / 2, f.y + m.h / 2); c.rotate(f.a); crate(-f.w / 2, -m.h / 2, f.w, m.h, 1); c.restore(); }); const tp = m.st[m.st.length - 1]; if (!m.miss) c.drawImage(pic(S.use.mas), 8, g - 66, 60, 60); }
+}
+miB.onpointerdown = e => { if (!M || M.end || open || wiping || M.k === 'hafiza') return; const x = e.clientX - miB.getBoundingClientRect().x; if (!M.on) { M.on = true; $('miH').textContent = ''; } if (M.k === 'yakala') M.tx = x; else towerDrop(); };
+miB.onpointermove = e => { if (M && M.k === 'yakala' && M.on) M.tx = Math.max(20, Math.min(M.W - 20, e.clientX - miB.getBoundingClientRect().x)); };
+// hafıza: 6 çift kart
+function memo() {
+  const m = M, a = BASE.concat(...DEPTS.map(d => d.it), ...ZG, NY ? NYG : []).sort(() => Math.random() - .5).slice(0, 6), c = a.concat(a).sort(() => Math.random() - .5), g = $('miG'), n = wide() ? 6 : 3, r = 12 / n, w = Math.min((m.W - 20 - (n - 1) * 10) / n, (m.H - 24 - (r - 1) * 10) / r / 1.12, 150); g.style.gridTemplateColumns = `repeat(${n},${w}px)`;
+  g.innerHTML = c.map((t, i) => `<button class="mc" data-i="${i}" aria-label="${$t('Kart', 'Card')} ${i + 1}"><span>${im(t)}</span></button>`).join(''); let up = [], lock = false, left = 6;
+  g.onclick = e => { const b = e.target.closest('.mc'); if (!b || lock || M !== m || m.end || /on|ok/.test(b.className.replace('mc', ''))) return; b.classList.add('on'); Snd.pick(); up.push(b); if (up.length < 2) return; m.sc++; miHud(); const [x, y] = up; up = [];
+    if (c[x.dataset.i] === c[y.dataset.i]) { setTimeout(() => { if (M !== m) return; [x, y].forEach(q => { q.classList.add('ok'); burst(...mid(q), 12, 5); }); Snd.match(7 - left); if (!--left) miEnd(); }, 260); } else { lock = true; setTimeout(() => { x.classList.remove('on'); y.classList.remove('on'); lock = false; }, 800); } };
+}
 
 // ---------- harita ----------
 function map() {
@@ -196,7 +307,7 @@ $('mapS').onclick = e => { const b = e.target.closest('.nd'); if (b && !b.disabl
 function breakStreak(l) { if (l !== S.lvl || !S.ws) return; if (S.b.kal > 0) { S.b.kal--; setTimeout(() => { if (G) flash($t('Seri korundu!', 'Streak saved!')); }, 1100); } else S.ws = 0; }
 // galibiyet serisi: 1 = joker, 2 = joker + ek hamle/süre, 3 ve üstü = 2 joker + daha çok ek
 const gift = () => { const w = Math.min(3, S.ws); return { jok: [0, 1, 1, 2][w], mv: [0, 0, 2, 4][w], sec: [0, 0, 10, 20][w] }; };
-function make(l) { const s = Engine.build(l, l === 1 ? BASE : pool(), l > 10 ? ZG[zone(l)] : []); s.hotc = 0; s.v = 2; s.jk = 0; s.gap = 9; s.combo = 0; if (l === S.lvl && l > 2) { const g = gift(); s.jk = g.jok; if (s.cap) s.cap += g.mv; if (s.time) s.time += g.sec; } if (l > 2 && is('koala')) { if (s.cap) s.cap += 1; if (s.time) s.time += 5; } s.left = s.time; s.cu = []; s.used = 0; s.tip = 0; s.earn = 0; s.best = 0; s.happy = 0; s.frz = 0; return s; }
+function make(l) { const s = Engine.build(l, l === 1 ? BASE : pool(), (l > 10 ? ZG[zone(l)] : []).concat(NY && l > 2 ? [NYG[l % 4], NYG[(l + 1) % 4]] : [])); s.hotc = 0; s.v = 2; s.jk = 0; s.gap = 9; s.combo = 0; if (l === S.lvl && l > 2) { const g = gift(); s.jk = g.jok; if (s.cap) s.cap += g.mv; if (s.time) s.time += g.sec; } if (l > 2 && is('koala')) { if (s.cap) s.cap += 1; if (s.time) s.time += 5; } s.left = s.time; s.cu = []; s.used = 0; s.tip = 0; s.earn = 0; s.best = 0; s.happy = 0; s.frz = 0; return s; }
 function streak(w, s) { const plus = n => s.cap ? $t(`+${[2, 4][n]} hamle`, `+${[2, 4][n]} moves`) : $t(`+${[10, 20][n]} sn`, `+${[10, 20][n]} sec`); return `<div class="ws"><b>${im('fire')} ${$t(`Galibiyet serisi: ${w}`, `Win streak: ${w}`)}</b><div>${[[$t('1 joker', '1 joker')], [$t('1 joker', '1 joker'), plus(0)], [$t('2 joker', '2 jokers'), plus(1)]].map((t, i) => `<span class="${Math.min(3, w) === i + 1 ? 'on' : ''}">${im('joker')}${t.join('<br>')}</span>`).join('')}</div></div>`; }
 const orderRow = g => `<div class="ord">${Object.entries(g.need).map(([t, n]) => `<span class="${n > 0 ? '' : 'ok'}">${im(t)}<b>${n > 0 ? n : TICK}</b></span>`).join('')}</div>`;
 const goalTxt = g => !g ? $t('Rafları boşalt', 'Clear the shelves') : g.k === 'cus' ? $t(`${g.n} müşteriyi sevindir`, `Serve ${g.n} customers`) : g.k === 'big' ? $t('Büyük siparişi hazırla', 'Complete the big order') : $t('Siparişteki üçlüleri topla', 'Collect the matches on the order');
@@ -306,7 +417,7 @@ function tip() {
 function events(ev) {
   ev.forEach(e => {
     if (e.k === 'match') {
-      const t = e.items.find(x => x.t !== 'joker').t, cu = G.cu.find(c => c.t === t), combo = G.combo = G.gap <= comboLim() ? G.combo + 1 : 1; G.gap = 0; G.best = Math.max(G.best, combo); track('match'); if (combo === 4) track('combo'); if (combo >= 4 && (combo - 4) % 6 === 0 && (G.won = (G.won || 0) + 1) <= 3) G.jk++; // bölüm başına en çok 3 joker kazanılır
+      const t = e.items.find(x => x.t !== 'joker').t, cu = G.cu.find(c => c.t === t), combo = G.combo = G.gap <= comboLim() ? G.combo + 1 : 1; G.gap = 0; G.best = Math.max(G.best, combo); S.sa.best = Math.max(S.sa.best, combo); track('match'); if (combo === 4) track('combo'); if (combo >= 4 && (combo - 4) % 6 === 0 && (G.won = (G.won || 0) + 1) <= 3) G.jk++; // bölüm başına en çok 3 joker kazanılır
       G.earn += PAY.match; if (e.hot) { G.hotc = (G.hotc || 0) + e.hot * PAY.hot; const o = els.get(e.items[1].id); if (o) coins(...mid(o), $('gm'), 3 * e.hot); } roll(); Snd.match(combo); buzz(combo > 2 ? [20, 30, 40] : 25); if (combo > 1) { flash(combo > 6 ? $t(`${combo}’li seri!`, `${combo}x streak!`) : WORD[combo]); }
       if (combo > 3 && !calm) { $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake'); }
       let to; if (cu) { to = $('cust').querySelector(`[data-i="${cu.id}"]`); G.happy++; G.tip += tipOf(cu); track('cust'); }
@@ -362,9 +473,9 @@ $('bPause').onclick = () => { if (busy || wiping) return; Snd.tap(); settings(tr
 // ---------- sonuç ----------
 function win() {
   if (!G) return; const l = G.level, first = l === S.lvl, rest = G.cap ? (G.cap - G.moves) / G.cap : G.time ? G.left / G.time : 1, st = rest >= .12 ? 3 : rest >= .04 ? 2 : 1, newSt = Math.max(0, st - (S.st[l] || 0)), part = [['elma', G.earn, $t('üçlü', 'matches')], ['bell', G.tip, $t('müşteri', 'customers')], ...(G.goal ? [['siparis', PAY[G.goal.k], $t('görev', 'quest')]] : []), ['star', newSt * PAY.star, $t('yıldız', 'stars')], ...(G.hotc ? [['fire', G.hotc, $t('sıcak ürün', 'hot items')]] : []), ...(G.mas ? [['gm', G.mas, $t('maskot', 'mascot')]] : [])], mul = (G.hard && first ? PAY.hard : 1) * bonus(), c = Math.round(((G.earn + G.tip + (G.goal ? PAY[G.goal.k] : 0)) * (first ? 1 : PAY.replay) + newSt * PAY.star) * mul + (G.hotc || 0) + (G.mas || 0)), g = G;
-  S.coins += c; S.inc = [...(S.inc || []), c].slice(-5); if (first) { S.lvl = l + 1; S.ws++; } track('win'); track('star', Math.max(0, st - (S.st[l] || 0))); S.st[l] = Math.max(st, S.st[l] || 0); S.run = null; if (first && l % 10 === 0) reward(l); save(); Snd.win(); buzz([30, 50, 30, 50, 90]);
+  S.coins += c; S.inc = [...(S.inc || []), c].slice(-5); if (first) { S.lvl = l + 1; S.ws++; if (++S.tw >= 3) { S.tw = 0; S.tk = Math.min(TKMAX, S.tk + 1); } } track('win'); track('star', Math.max(0, st - (S.st[l] || 0))); S.st[l] = Math.max(st, S.st[l] || 0); S.run = null; if (first && l % 10 === 0) reward(l); const na = ACH.filter(a => tier(a) > (S.an[a[0]] || 0)); na.forEach(a => S.an[a[0]] = tier(a)); save(); Snd.win(); buzz([30, 50, 30, 50, 90]);
   [.25, .5, .75].forEach((x, i) => setTimeout(burst, 300 + i * 200, innerWidth * x, innerHeight * .25, 45, 10, 1));
-  dlg(['', $t('Bitti!', 'Done!'), $t('Harika iş!', 'Great job!'), $t('Kusursuz!', 'Perfect!')][st], `<div class="stars">${[0, 1, 2].map(i => `<img src="img/star.webp" alt="" class="${i < st ? 'on' : 'x'}" style="animation-delay:${.35 + i * .3}s">`).join('')}</div><div class="sts"><div>${im('fire')}<b>x${g.best}${$t(`</b>en uzun seri<`, `</b>best streak<`)}/div><div>${im('bell')}<b>${g.happy}${$t(`</b>mutlu müşteri<`, `</b>happy customers<`)}/div><div>${im(g.cap ? 'foot' : 'fire')}<b>${g.cap ? g.cap - g.moves : S.ws}</b>${g.cap ? $t('kalan hamle', 'moves left') : $t('galibiyet serisi', 'win streak')}</div></div><div class="gain" style="margin-bottom:2px">${im('coin')}<span id="cnt">0</span></div><p class="how">${part.map(([, v, t]) => `${t} ${v}`).join(' + ')}${first ? '' : $t(', tekrar oynanış yarım', ', half on replays')}${mul > 1 ? `<br>${G.hard && first ? $t('zor bölüm ×2', 'hard level ×2') : ''}${G.hard && first && bonus() > 1 ? ', ' : ''}${bonus() > 1 ? $t(`reyon bonusu %${Math.round((bonus() - 1) * 100)}`, `department bonus ${Math.round((bonus() - 1) * 100)}%`) : ''}` : ''}</p>`, [[$t('Sonraki bölüm', 'Next level'), () => { close(); const go = () => pre(Math.min(l + 1, S.lvl)); S.fest ? fest(go) : go(); }, 'green'], [$t('Markete dön', 'Back to shop'), () => { close(); wipe(home); }, 'plain']]);
+  dlg(['', $t('Bitti!', 'Done!'), $t('Harika iş!', 'Great job!'), $t('Kusursuz!', 'Perfect!')][st], `<div class="stars">${[0, 1, 2].map(i => `<img src="img/star.webp" alt="" class="${i < st ? 'on' : 'x'}" style="animation-delay:${.35 + i * .3}s">`).join('')}</div><div class="sts"><div>${im('fire')}<b>x${g.best}${$t(`</b>en uzun seri<`, `</b>best streak<`)}/div><div>${im('bell')}<b>${g.happy}${$t(`</b>mutlu müşteri<`, `</b>happy customers<`)}/div><div>${im(g.cap ? 'foot' : 'fire')}<b>${g.cap ? g.cap - g.moves : S.ws}</b>${g.cap ? $t('kalan hamle', 'moves left') : $t('galibiyet serisi', 'win streak')}</div></div><div class="gain" style="margin-bottom:2px">${im('coin')}<span id="cnt">0</span></div><p class="how">${part.map(([, v, t]) => `${t} ${v}`).join(' + ')}${first ? '' : $t(', tekrar oynanış yarım', ', half on replays')}${mul > 1 ? `<br>${G.hard && first ? $t('zor bölüm ×2', 'hard level ×2') : ''}${G.hard && first && bonus() > 1 ? ', ' : ''}${bonus() > 1 ? $t(`reyon bonusu %${Math.round((bonus() - 1) * 100)}`, `department bonus ${Math.round((bonus() - 1) * 100)}%`) : ''}` : ''}</p>${na.length ? `<div class="mrow ach">${im(na[0][1])}<span><b>${$t('Yeni başarım!', 'New achievement!')}</b>${na.map(a => a[2]).slice(0, 3).join(', ')}${na.length > 3 ? '…' : ''}</span></div>` : ''}`, [[$t('Sonraki bölüm', 'Next level'), () => { close(); const go = () => pre(Math.min(l + 1, S.lvl)); S.fest ? fest(go) : go(); }, 'green'], [$t('Markete dön', 'Back to shop'), () => { close(); wipe(home); }, 'plain']]);
   if (!calm) [...Array(st)].forEach((_, i) => setTimeout(Snd.star, 450 + i * 300, i));
   const el = $('cnt'), t0 = performance.now() + (calm ? -2e3 : 900), f = t => { if (!el.isConnected) return; const k = Math.max(0, Math.min(1, (t - t0) / 700)); el.textContent = '+' + Math.round(c * k); if (k < 1) requestAnimationFrame(f); else Snd.coin(); }; requestAnimationFrame(f);
 }
@@ -389,7 +500,7 @@ addEventListener('pointerdown', () => Snd.wake(), true); Snd.set(S.snd, S.mus);
 
 // ---------- açılış: görseller yüklenirken ilerleme gösterilir ----------
 (async () => {
-  const art = [homeArt(S.use.tema), 'art/logo.webp', ...ZONES.flatMap(([z]) => [`art/bg_${z}.webp`, `art/soft_${z}.webp`, `art/shelf_${z}.webp`, `art/shelf_${z}_shut.webp`])], ims = [...BASE, ...DEPTS.flatMap(d => d.it), ...ZG.flat(), 'dalga', 'ufo', 'tac', 'siparis', 'ay', ...WHO, 'hamster', 'coin', 'star', 'lock', 'gift', 'bulb', 'magnet', 'shuffle', 'clock', 'clip', 'sound', 'music', 'vib', 'gear', 'home', 'mapi', 'hand', 'sad', 'angry', 'ice', 'hourglass', 'fire', 'bell', 'trophy', 'joker', 'box', 'foot', 'cart', 'shield', 'kalp', 'balon'].map(n => `img/${n}.webp`), all = art.concat(ims); let n = 0; window.keep = [];
+  const art = [...homeBg(), 'art/logo.webp', ...ZONES.flatMap(([z]) => [`art/bg_${z}.webp`, `art/soft_${z}.webp`, `art/shelf_${z}.webp`, `art/shelf_${z}_shut.webp`])], ims = [...BASE, ...DEPTS.flatMap(d => d.it), ...ZG.flat(), ...(NY ? NYG : []), 'oyun', 'dalga', 'ufo', 'tac', 'siparis', 'ay', ...WHO, 'hamster', 'coin', 'star', 'lock', 'gift', 'bulb', 'magnet', 'shuffle', 'clock', 'clip', 'sound', 'music', 'vib', 'gear', 'home', 'mapi', 'hand', 'sad', 'angry', 'ice', 'hourglass', 'fire', 'bell', 'trophy', 'joker', 'box', 'foot', 'cart', 'shield', 'kalp', 'balon'].map(n => `img/${n}.webp`), all = art.concat(ims); let n = 0; window.keep = [];
   const one = u => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => { $('load').style.width = ++n / all.length * 100 + '%'; r(); }; i.src = u; window.keep.push(i); });
   await Promise.race([Promise.all([...all.map(one), document.fonts.load('800 20px Baloo'), document.fonts.load('600 16px Baloo')]).catch(() => {}), wait(12000)]); await wait(calm ? 0 : 500);
   if (S.lvl === 1 && !S.run) wipe(() => start(1)); else wipe(home);
