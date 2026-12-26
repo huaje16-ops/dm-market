@@ -56,7 +56,7 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}[hidden]{display:no
 #play{position:absolute;left:35%;right:6%;translate:0 -46%;font-size:32px;line-height:1.05;border-radius:26px;padding:10px 10px 13px}#play small{display:block;font-size:16px;font-weight:800}
 #side{position:absolute;right:12px;top:calc(66px + env(safe-area-inset-top,0px));display:grid;gap:16px;z-index:6}
 #side2{position:absolute;left:12px;top:calc(66px + env(safe-area-inset-top,0px));display:grid;gap:16px;z-index:6}
-@media(max-height:720px){#logo{width:min(56%,230px)}}
+@media(max-height:720px){#logo{width:min(56%,230px)}#side .ic,#side2 .ic{width:38px;height:38px;border-radius:12px}#side .ic img,#side2 .ic img{width:27px}#side,#side2{gap:17px;top:calc(56px + env(safe-area-inset-top,0px))}#side .nm,#side2 .nm{font-size:11px;line-height:14px;bottom:-10px;padding:0 5px}}
 #way{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:7;background:linear-gradient(#fffaf0,#ffe6bd);border:3px solid #fff;border-radius:24px;box-shadow:0 0 0 3px #b0703b,0 6px 0 3px #8c5226,0 12px 16px #0005;padding:9px 12px 10px;display:block}
 #zones,#dots{display:flex;align-items:center}#zones{margin-bottom:9px}
 #zones span{width:clamp(31px,9vw,40px);height:clamp(31px,9vw,40px);flex:none;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #b0703b;background-size:cover;background-position:50% 42%;display:grid;place-items:center;overflow:hidden}
@@ -66,14 +66,14 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}[hidden]{display:no
 #dots span{position:relative;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#c3ccd2;box-shadow:0 2px 0 #7d6a50;display:grid;place-items:center;flex:none}#dots svg{width:15px}#dots .ok{background:#4fbb2f}#dots .hard{background:#ff8a6b}#dots .hard.ok{background:#4fbb2f}#dots .no img{width:17px}
 #dots .now{width:36px;height:36px;background:#ffc922;animation:pul .7s infinite alternate}#dots .now img{width:29px}
 </style>
-<div class="screen" id="splash"><img src="art/logo.webp" alt="Dükkan Macerası"><div><i id="load"></i></div></div>
+<div class="screen" id="splash"><img src="art/logo.webp" alt="Dükkan Macerası"><div><i id="load"></i></div><section id="lsel" hidden><h2>Dil seç<br><small>Choose your language</small></h2><button class="btn" data-l="tr">Türkçe</button><button class="btn" data-l="en">English</button></section></div>
 <main class="screen" id="home" hidden>
  <div id="stage"><div id="snow" aria-hidden="true"></div><div id="deps"></div><div class="walk"><img id="w1" alt=""></div><div class="walk"><img id="w2" alt=""></div><img id="mouse" src="img/hamster.webp" alt="Marketçi fare"><img id="crown" src="img/tac.webp" alt="" hidden><img id="hat" src="img/sapka.webp" alt="" hidden><button class="btn green" id="play">Oyna<small id="lv">Bölüm 1</small></button></div>
  <button id="way"><div id="zones"></div><div id="dots"></div></button>
  <div class="top"><button class="pill" id="pCoin" aria-label="Para, mağazayı aç"><img src="img/coin.webp" alt=""><span id="coins">0</span><b class="plus">+</b></button><span class="pill"><img src="img/star.webp" alt="Yıldız"><span id="stars">0</span></span><span class="sp"></span><button class="ic" id="bSet" aria-label="Ayarlar"><img src="img/gear.webp" alt=""></button></div>
  <img id="logo" src="art/logo.webp" alt="Dükkan Macerası">
- <div id="side2"><button class="ic" id="bMap" aria-label="Harita"><img src="img/mapi.webp" alt=""></button><button class="ic" id="bShop" aria-label="Mağaza"><img src="img/cart.webp" alt=""></button><button class="ic" id="bMini" aria-label="Mini oyunlar"><img src="img/oyun.webp" alt=""></button></div>
- <div id="side"><button class="ic" id="bGift" aria-label="Günlük hediye"><img src="img/gift.webp" alt=""></button><button class="ic" id="bQuest" aria-label="Görevler"><img src="img/clip.webp" alt=""></button><button class="ic" id="bAch" aria-label="Başarımlar"><img src="img/trophy.webp" alt=""></button></div>
+ <div id="side2"><button class="ic" id="bMap" aria-label="Harita"><img src="img/mapi.webp" alt=""><span class="nm">Harita</span></button><button class="ic" id="bShop" aria-label="Mağaza"><img src="img/cart.webp" alt=""><span class="nm">Mağaza</span></button><button class="ic" id="bMini" aria-label="Mini oyunlar"><img src="img/oyun.webp" alt=""><span class="nm">Oyunlar</span></button></div>
+ <div id="side"><button class="ic" id="bGift" aria-label="Günlük hediye"><img src="img/gift.webp" alt=""><span class="nm">Hediye</span></button><button class="ic" id="bQuest" aria-label="Görevler"><img src="img/clip.webp" alt=""><span class="nm">Görevler</span></button><button class="ic" id="bAch" aria-label="Başarımlar"><img src="img/trophy.webp" alt=""><span class="nm">Başarım</span></button></div>
 </main>
 <style>
 #map{background:#0d5556}#map .top{background:linear-gradient(#0b4d4f,#0b4d4f00);position:absolute;left:0;right:0;top:0}
@@ -163,6 +163,10 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}[hidden]{display:no
 .it.flo>img:first-child{animation:flo .8s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #a98bff)}@keyframes flo{from{transform:translateY(0)}to{transform:translateY(-13%) rotate(4deg)}}.it.hop{transition:transform .5s cubic-bezier(.5,-.4,.5,1.4)}
 .newz{border-radius:18px;border:3px solid #fff;background-size:cover;background-position:50% 55%;color:#fff;padding:9px 8px 10px;margin:0 0 16px;box-shadow:0 0 0 2px #e8a93c;text-shadow:0 2px 3px #000}.newz b{font-size:19px;font-weight:800}.newz div{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:4px}.newz img{width:40px}.newz span{display:flex;align-items:center;gap:4px;background:#0b4d4fe0;border-radius:99px;padding:1px 12px 1px 5px;font-weight:800;font-size:15px}.newz span img{width:27px}
 #hat{position:absolute;left:8.4%;width:17%;translate:0 -167%;z-index:3;animation:bob 2.4s ease-in-out infinite;filter:drop-shadow(0 3px 2px #0005)}#snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}#snow i{position:absolute;top:0;width:8px;height:8px;border-radius:50%;background:#fff;opacity:.85;animation:snw linear infinite}@keyframes snw{0%{transform:translate(0,-20px) scale(var(--s))}50%{transform:translate(20px,48vh) scale(var(--s))}100%{transform:translate(-8px,100vh) scale(var(--s))}}
+.nm{position:absolute;left:50%;bottom:-13px;translate:-50% 0;white-space:nowrap;background:linear-gradient(#7a4320,#5a2a10);color:#fff;border:2px solid #ffe9c0;border-radius:9px;padding:0 6px;font-size:12px;line-height:16px;font-weight:800;text-shadow:0 1px 1px #0008}#side,#side2{gap:27px}
+#lsel{display:grid;gap:18px;width:min(74%,300px);animation:in .4s cubic-bezier(.3,1.5,.6,1)}#lsel h2{margin:0 0 4px;text-align:center;color:#fff;font-size:27px;line-height:1.1;font-weight:800;text-shadow:0 3px 4px #000a}#lsel small{font-size:20px}#lsel .btn{min-height:62px;font-size:25px}.land #splash:has(#lsel:not([hidden])) img{height:36%}.land #lsel{grid-template-columns:1fr 1fr;width:min(64%,460px)}.land #lsel h2{grid-column:1/3}
+.nd.mn{width:46px;height:44px;border-radius:15px;background:linear-gradient(#a98bff,#5b3fd6);box-shadow:0 6px 0 #38218f,0 10px 9px #0005;display:grid;place-items:center}.nd.mn.no{background:linear-gradient(#e3e6ea,#a9b3bd);box-shadow:0 6px 0 #65717b}.nd.mn>img{position:static;translate:none;width:32px;animation:none}.nd.mn.no>img{filter:grayscale(1);opacity:.6}
+.btn>img{display:inline-block;width:30px;vertical-align:-7px;margin-right:7px}.mg:disabled{filter:grayscale(.6);opacity:.7}
 .gh{margin:4px 0 12px;font-size:21px;font-weight:800;text-align:center}.grid+.gh{margin-top:26px}.pv.tabela{background-size:400% auto;background-position:50% 32.6%}.pv.zemin{background-size:125% auto;background-position:50% 78%}.pv.duvar{background-size:112% auto;background-position:50% 22%}
 .q.ac{grid-template-columns:44px 1fr auto}.q.ac span:not(.bar):not(.c){line-height:1.2;font-size:14px}.q.ac span>b{display:block;font-size:16px;font-weight:800}.q .bar b{font-size:13px}.md{display:inline-flex;gap:3px;margin-left:6px;vertical-align:-1px}.md u{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 2px #fff,0 0 0 1px #b9743a}.q.ac .btn svg{width:22px}.mrow.ach{background:#fff3c4;box-shadow:inset 0 0 0 2px #f3b51c}
 #mini{background:linear-gradient(#8fd9f2,#dff4fb 70%,#f6e2b6)}#miB{flex:1;position:relative;min-height:0;touch-action:none}#miC{position:absolute;inset:0;width:100%;height:100%}#miG{position:absolute;inset:0;display:grid;place-content:center;gap:10px;padding:10px}#miG:empty{display:none}
@@ -203,8 +207,8 @@ pre{white-space:pre-wrap;text-align:left;font:13px/1.45 system-ui;user-select:te
 .land #stage{left:0;width:48%}.land #home::after{content:"";position:absolute;left:calc(48% - 7px);top:0;bottom:0;width:14px;background:linear-gradient(90deg,#fff3d6,#d98a3d 40%,#8c5226);box-shadow:4px 0 14px #0006;z-index:2}
 .land #home .top{left:48%;width:52%;position:absolute;top:0;padding-left:22px}
 .land #logo{left:74%;width:min(33%,60vh,640px);top:15%}
-.land #side{right:14px;top:17%}.land #side2{left:calc(48% + 22px);top:17%}
-.land #home>#play{left:56%;right:8%;top:auto;bottom:calc(24px + max(112px,24vh));translate:none;z-index:7;padding:9px 10px 12px}
+.land #side{right:16px;top:17%}.land #side2{left:calc(48% + 24px);top:17%}
+.land #home>#play{left:60%;right:12%;top:auto;bottom:calc(24px + max(112px,24vh));translate:none;z-index:7;padding:9px 10px 12px}
 .land #way{left:calc(48% + 22px)}
 .land #mouse{width:21%}
 .land #game{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);padding:0 max(0px,calc(50vw - 88vh))}.land #game[hidden]{display:none}
@@ -218,11 +222,11 @@ pre{white-space:pre-wrap;text-align:left;font:13px/1.45 system-ui;user-select:te
 .land .sts{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}.land .ws,.land .mrow{margin-bottom:8px;padding:6px 10px}.land .big{width:84px}
 .land .stars img{width:64px}.land .stars img:nth-child(2){width:78px}.land .set{min-height:48px;margin-bottom:7px;padding:5px 12px}
 .land #map{max-width:760px}.land #mini #miB{width:min(100%,860px);margin:auto}.land #hat{left:7.9%;width:15.4%;translate:0 -165%}.land #tabs,.land #shelf{padding-left:max(12px,calc(50vw - 540px));padding-right:max(12px,calc(50vw - 540px))}.land #shelf .grid{grid-template-columns:repeat(4,1fr)}
-@media(min-height:700px){.land .pill{font-size:23px;min-height:50px}.land .pill img{width:38px}.land .ic{width:58px;height:58px}.land .ic img{width:42px}.land #play{font-size:44px}.land #play small{font-size:22px}
+@media(min-height:700px){.land .nm{font-size:15px;line-height:20px;bottom:-17px;padding:0 9px}.land #side,.land #side2{gap:36px}.land .pill{font-size:23px;min-height:50px}.land .pill img{width:38px}.land .ic{width:58px;height:58px}.land .ic img{width:42px}.land #play{font-size:44px}.land #play small{font-size:22px}
 .land #cust{height:88px}.land .cu>img{width:80px}.land .say{height:70px;max-width:160px;font-size:22px}.land .say img{width:50px}.land .say .c{width:24px}.land .prog{margin-top:10px}.land #goal .ord img{width:48px}.land .ht,.land .uf{font-size:17px;line-height:24px}.land .ht img,.land .uf img{width:20px}.land .bar{height:26px}.land .bar b{font-size:17px;line-height:23px}
 .land .boost{grid-auto-columns:minmax(0,220px);gap:20px;padding:14px 14px 20px}.land .boost button{min-height:66px;font-size:20px}.land .boost img{width:46px}.land .boost b{font-size:18px;min-width:32px;line-height:27px;border-radius:16px}.land .nx{font-size:19px;line-height:28px;min-width:34px}.land .dep b{font-size:17px;line-height:28px}.land .dep b img{width:20px}
 .land #zones span{width:52px;height:52px}.land #zones .now{width:66px;height:66px}.land #dots{height:46px}.land #dots span{width:30px;height:30px}.land #dots .now{width:46px;height:46px}.land #dots .now img{width:38px}.land #way{padding:16px 20px}
 .land #home>#play{bottom:calc(60px + 160px)}.land #box{font-size:18px}.land .big{width:120px}.land .stars img{width:92px}.land .stars img:nth-child(2){width:112px}}
 </style>
-<script src="engine.js?v=5"></script><script src="audio.js?v=5"></script><script src="game.js?v=5"></script>
+<script src="engine.js?v=6"></script><script src="audio.js?v=6"></script><script src="game.js?v=6"></script>
 </body></html>
