@@ -8,6 +8,9 @@ const Engine = (() => {
   // Jokerler sayılmaz: gerçek ürünler bitince bölüm biter
   const J = 'joker', count = s => s.cells.reduce((n, c) => n + c.layers.flat().filter(x => x && x.t !== J).length, 0);
   const near = (a, b) => a >= 0 && (Math.abs(a - b) === 2 || (a ^ 1) === b);
+  // Bölüm ne zaman biter: raflar boşalınca ya da sipariş tamamlanınca (müşteri görevini ekran sayar)
+  const met = s => !!(s.goal && s.goal.need && Object.values(s.goal.need).every(n => n <= 0)), done = s => !count(s) || met(s);
+  const need = (s, t) => { if (s.goal && s.goal.need && s.goal.need[t] > 0) s.goal.need[t]--; };
   // Joker kullanılınca eksik kalan ürün(ler) en zor yerden (kilitli, kutulu, derin) kendiliğinden toplanır
   function pull(s, t, n) {
     const got = [], all = [];
@@ -27,8 +30,8 @@ const Engine = (() => {
         const real = f.filter(x => x && x.t !== J);
         if (f.every(Boolean) && real.length && real.every(x => x.t === real[0].t)) {
           const m = { k: 'match', c: ci, items: f.slice(), extra: [] }; ev.push(m);
-          c.layers[0] = [null, null, null]; s.matches++; if (real.length < 3) m.extra = pull(s, real[0].t, 3 - real.length);
-          s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } else front(o).forEach(x => { if (x && x.box && near(ci, oi)) { x.box = 0; ev.push({ k: 'open', item: x }); } if (x && x.ice) { x.ice--; ev.push({ k: x.ice ? 'crack' : 'thaw', item: x }); } }); });
+          c.layers[0] = [null, null, null]; s.matches++; need(s, real[0].t); m.hot = f.filter(x => x.hot > 0).length; if (real.length < 3) m.extra = pull(s, real[0].t, 3 - real.length);
+          s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } else { if (o.dark && (near(ci, oi) || oi === ci)) { o.dark = 0; ev.push({ k: 'lit', c: oi }); } front(o).forEach(x => { if (x && x.box && near(ci, oi)) { x.box = 0; ev.push({ k: 'open', item: x }); } if (x && x.ice) { x.ice = s.frost && near(ci, oi) ? 0 : x.ice - 1; ev.push({ k: x.ice ? 'crack' : 'thaw', item: x }); } }); } });
           again = true;
         }
         while (c.layers.length > 1 && front(c).every(x => !x)) { c.layers.shift(); again = true; }
@@ -42,6 +45,23 @@ const Engine = (() => {
     front(b)[i2] = front(a)[i1]; front(a)[i1] = null; s.moves++;
     return settle(s);
   }
+  // Mekân numaralarının zamanı: her hamleden sonra bir kez çalışır. Hepsi önceden ekranda gösterilir.
+  function swapPair(s) { // görünen iki ürün; var olan bir ikiliyi bozmayan çiftlerden seçilir
+    const v = []; s.cells.forEach((c, ci) => { if (!c.lock && !c.dark) front(c).forEach((x, i) => { if (x && !x.ice && !x.box && x.t !== J) v.push([ci, i, x]); }); });
+    const same = (ci, t, not) => front(s.cells[ci]).filter(x => x && x.t === t && x !== not).length, r = rng(s.level * 31 + s.moves * 97), o = [];
+    v.forEach((a, i) => v.slice(i + 1).forEach(b => { if (a[0] === b[0] || a[2].t === b[2].t) return; const g = same(b[0], a[2].t, b[2]) + same(a[0], b[2].t, a[2]) - same(a[0], a[2].t, a[2]) - same(b[0], b[2].t, b[2]); if (g >= 0) o.push([r(), a[2].id, b[2].id]); }));
+    o.sort((a, b) => a[0] - b[0]); return o.length ? [o[0][1], o[0][2]] : null; }
+  function wavePair(s, last) { const n = s.cells.length / 2, r = rng(s.level * 13 + s.moves * 57), o = []; for (let p = 0; p < n; p++) { const a = s.cells[p * 2], b = s.cells[p * 2 + 1]; if (p !== last && !a.lock && !b.lock && (front(a).some(Boolean) || front(b).some(Boolean))) o.push(p); } return o.length ? o[Math.floor(r() * o.length)] : -1; }
+  function tick(s) {
+    const ev = [];
+    if (s.hot) s.cells.forEach(c => c.layers[0].forEach(x => { if (x && x.hot > 0) { x.hot--; if (!x.hot) ev.push({ k: 'cool', item: x }); } }));
+    if (s.wave && --s.wave.n <= 0) { const p = s.wave.p, a = s.cells[p * 2], b = s.cells[p * 2 + 1]; if (p >= 0 && !a.lock && !b.lock) { s.cells[p * 2] = b; s.cells[p * 2 + 1] = a; ev.push({ k: 'wave', p }); } s.wave.n = s.wave.every; s.wave.p = wavePair(s, p); }
+    if (s.swap && --s.swap.n === 3) s.swap.pair = swapPair(s); // tam duyurulduğu anda seçilir
+    if (s.swap && s.swap.n <= 0) { const w = s.swap.pair && s.swap.pair.map(id => { for (const c of s.cells) { const i = c.lock ? -1 : front(c).findIndex(x => x && x.id === id); if (i >= 0) return [c, i]; } return null; });
+      if (w && w[0] && w[1] && w[0][0] !== w[1][0]) { const [[a, i], [b, j]] = w, t = front(a)[i]; front(a)[i] = front(b)[j]; front(b)[j] = t; ev.push({ k: 'swap', items: [front(a)[i], t] }); }
+      ev.push(...settle(s)); s.swap.n = s.swap.every; s.swap.pair = null; }
+    return ev;
+  }
   const slot = c => front(c).findIndex(x => !x);
 
   function playout(s0, r, cap) {
@@ -53,7 +73,7 @@ const Engine = (() => {
       s.cells.forEach((c, k) => { if (k !== ci && !c.lock && slot(c) >= 0) o.push([front(c).filter(x => x && x.t === t).length * 2 + (front(c).some(Boolean) ? .5 : 0) + r(), k]); });
       if (!o.length) return false; o.sort((a, b) => b[0] - a[0]); return go(ci, i, o[0][1]);
     };
-    while (count(s) && log.length < cap) {
+    while (!done(s) && log.length < cap) {
       const vis = {}; s.cells.forEach(c => { if (!c.lock) front(c).forEach(x => x && !x.ice && !x.box && (vis[x.t] = (vis[x.t] || 0) + 1)); });
       const E = empties(s), opt = [];
       s.cells.forEach((c, ci) => {
@@ -61,7 +81,7 @@ const Engine = (() => {
         const stuck = f.some(x => x && (x.ice || x.box)), boxed = f.some(x => x && x.box);
         for (const t in vis) if (t !== J && vis[t] + f.filter(x => x && (x.ice || x.box) && x.t === t).length >= 3 && !f.some(x => x && (x.ice || x.box) && x.t !== t)) {
           const have = f.filter(x => x && x.t === t).length, oth = f.filter(x => x && x.t !== t).length;
-          if (oth <= out) opt.push([3 - have + oth + r() * 1.5 - (c.layers.length > 1 ? .5 : 0) + (boxed ? 7 : 0) - (s.cells.some((o, k) => near(ci, k) && !o.lock && front(o).some(x => x && x.box)) ? 1 : 0), ci, t]);
+          if (oth <= out) opt.push([3 - have + oth + r() * 1.5 - (c.layers.length > 1 ? .5 : 0) + (boxed ? 7 : 0) - (s.goal && s.goal.need && s.goal.need[t] > 0 ? 2.5 : 0) - (s.cells.some((o, k) => near(ci, k) && !o.lock && front(o).some(x => x && x.box)) ? 1 : 0), ci, t]);
         }
         const n = f.filter(Boolean).length;
         if (!stuck && c.layers.length > 1 && n <= out) opt.push([n + 3 + r() * 2, ci, null]);
@@ -79,7 +99,7 @@ const Engine = (() => {
         ok = hit;
       }
     }
-    return count(s) ? null : log;
+    return done(s) ? log : null;
   }
   function solve(s, tries = 40, seed = 1) {
     const r = rng(seed); let best = null;
@@ -87,6 +107,11 @@ const Engine = (() => {
     return best;
   }
 
+  // Mekânın numarası. 61'den sonra (Usta Turu) iki numara birden gelir.
+  const OWN = [[], ['hot'], ['wave'], ['frost'], ['dark'], ['swap']], DUO = [['hot', 'dark'], ['hot', 'wave'], ['wave', 'swap'], ['frost', 'dark'], ['dark', 'swap'], ['swap', 'frost']];
+  function twists(l) { const z = Math.floor((l - 1) / 10) % 6, i = (l - 1) % 10; return l > 60 ? DUO[z] : i === 5 ? [] : OWN[z]; }
+  // Görev türü: '' rafları boşalt, 'ord' sipariş topla, 'cus' müşteri sevindir, 'big' mekânın büyük siparişi
+  function quest(l) { const i = (l - 1) % 10; return l === 9 ? 'ord' : l < 10 ? '' : i === 9 ? 'big' : i === 2 || i === 8 ? 'ord' : i === 6 ? 'cus' : ''; }
   // Bir bölümde ya hamle sınırı ya süre vardır, ikisi birden olmaz.
   function config(l) {
     // Hamle payı bölüm 3'te geniş başlar, 50'ye kadar her bölüm biraz daralır.
@@ -96,14 +121,17 @@ const Engine = (() => {
     if (T) return { cells: T[0], triples: T[1], kinds: T[2], box: T[3], locks: T[4], ice: T[5], mode: l < 3 ? '' : l === 7 ? 'time' : 'moves', slack: pay };
     const w = l % 5 === 0 ? 1 : l % 5 === 1 ? -1 : 0, g = Math.min(1, (l - 8) / 45), t = l % 4 === 3 && w <= 0; // her 5. bölüm zor, ardından nefes
     const cells = l < 11 ? 8 : l < 17 ? 10 : 12;
-    return { cells, triples: Math.round(cells * (1.8 + g * .85 + w * .2)), kinds: Math.min(20, Math.round(cells * .95 + g * 6 + w)), box: Math.max(1, Math.round(1.7 + g * 4.5 + w)), locks: Math.max(0, Math.round(1 + g * 2.3 + w * .6)), ice: Math.max(l === 9 ? 2 : 0, Math.round(1.6 + g * 3.5 + w)), mode: t ? 'time' : 'moves', slack: pay - .04 * w, hard: w > 0 };
+    return { cells, triples: Math.round(cells * (1.8 + g * .85 + w * .2)), kinds: Math.min(20, Math.round(cells * .95 + g * 6 + w)), box: Math.max(1, Math.round(1.7 + g * 4.5 + w)), locks: Math.max(0, Math.round(1 + g * 2.3 + w * .6)), ice: Math.max(l === 9 ? 2 : 0, Math.round(1.6 + g * 3.5 + w)), mode: t && quest(l) !== 'big' ? 'time' : 'moves', slack: pay - .04 * w, hard: w > 0 };
   }
-  function build(l, pool) {
-    const q = config(l);
+  // görevli ve numaralı bölümlerde oyuncunun ek hamle payı (oyuncu simülasyonuyla ayarlandı)
+  const extra = (goal, tw, par) => Math.round((goal === 'ord' || goal === 'big' ? par * .32 + 3 : 0) + (tw.includes('dark') ? par * .06 : 0) + (tw.includes('swap') ? par * .1 : 0) + (tw.includes('wave') ? 1 : 0));
+  function build(l, pool, own = []) {
+    const q = config(l), tw = twists(l), goal = quest(l), order = goal === 'ord' || goal === 'big';
+    if (order) q.kinds = Math.max(6, Math.round(q.kinds * .72)); if (tw.includes('frost')) q.ice += 3;
     if (l === 1) { let id = 0; const [a, b, c] = pool, I = t => t && { id: id++, t };
       return { level: 1, cells: [[a, a, 0], [b, b, a], [c, c, b], [0, 0, c]].map(f => ({ lock: 0, layers: [f.map(t => I(t) || null)] })), matches: 0, moves: 0, cap: null, time: null, total: 3, par: 3 }; }
     for (let at = 0; at < 400; at++) {
-      const r = rng(l * 7919 + at * 104729), kinds = shuffle(pool.slice(), r).slice(0, q.kinds), bag = [];
+      const r = rng(l * 7919 + at * 104729), kinds = own.concat(shuffle(pool.slice(), r)).slice(0, Math.max(q.kinds, own.length + 3)), bag = [];
       for (let i = 0; i < q.triples; i++) for (let k = 0; k < 3; k++) bag.push({ t: kinds[i % kinds.length] });
       shuffle(bag, r); bag.forEach((x, i) => { x.id = i; });
       const e = Math.max(3, Math.round(q.cells * (at > 150 ? .75 : l < 12 ? .55 : .5))), F = Math.min(bag.length, q.cells * 3 - e);
@@ -116,16 +144,25 @@ const Engine = (() => {
       cells.forEach(c => { while (c.layers.length > 1 && c.layers[0].every(x => !x)) c.layers.shift(); });
       shuffle(cells.filter(c => c.layers[0].every(Boolean)), r).slice(0, q.locks).forEach((c, i) => c.lock = 2 + i);
       // Buzlu ürün: üstündeki sayı kadar üçlü toplanana dek yerinden oynamaz
-      const op = cells.filter(c => !c.lock).flatMap(c => c.layers[0].filter(Boolean)); shuffle(op, r).slice(0, q.ice).forEach((x, i) => x.ice = 1 + i % 3);
+      const op = cells.filter(c => !c.lock).flatMap(c => c.layers[0].filter(Boolean)); shuffle(op, r).slice(0, q.ice).forEach((x, i) => x.ice = tw.includes('frost') ? 2 + i % 3 : 1 + i % 3);
       // Sürpriz kutu: komşu rafta üçlü yapılınca açılır
       const bx = cells.filter(c => !c.lock).flatMap(c => c.layers.slice(0, 3).flat().filter(x => x && !x.ice)); shuffle(bx, r).slice(0, q.box).forEach(x => x.box = 1);
       const s = { level: l, cells, matches: 0, moves: 0, cap: null, time: null, total: q.triples, hard: !!q.hard };
+      if (order) { const by = {}; cells.forEach(c => c.layers.forEach((L, d) => L.forEach(x => { if (x) { const b = by[x.t] = by[x.t] || [0, 0]; b[0]++; b[1] = Math.max(b[1], c.lock ? d + 2 : d); } })));
+        // yakındaki ürünlerden istenir: en dibe gömülü ürün siparişe girmez
+        const c = shuffle(Object.keys(by), r).sort((a, b) => by[a][1] - by[b][1]), n = goal === 'big' ? 5 : 3 + (l > 30 ? 1 : 0), needs = {}; c.slice(0, n).forEach((t, i) => needs[t] = Math.min(by[t][0] / 3, goal === 'big' || i < 2 ? 2 : 1)); s.goal = { k: goal, need: needs }; }
+      if (goal === 'cus') s.goal = { k: 'cus', n: Math.min(10, 6 + Math.floor(l / 15)) };
+      if (tw.includes('frost')) s.frost = 1;
+      if (tw.includes('hot')) { s.hot = 1; const o = cells.filter(c => !c.lock).flatMap(c => c.layers[0].filter(x => x && !x.ice && !x.box)); shuffle(o, r).slice(0, 4).forEach((x, i) => x.hot = 10 + i * 3); }
+      if (tw.includes('dark')) shuffle(cells.filter(c => !c.lock && c.layers[0].some(Boolean)), r).slice(0, l > 60 ? 2 : 3).forEach(c => c.dark = 1);
       const sol = solve(s, 50, at + 1); if (!sol) continue;
       // tek bir şanslı yola bağlı bölümleri ele: farklı oynayışların çoğu da bitebilmeli
       let ok = 0; for (let k = 0; k < 10; k++) if (playout(s, rng(k * 31 + at), 400)) ok++; if (ok < 7 && at < 300) continue;
+      if (tw.includes('wave')) { s.wave = { every: 6, n: 6, p: -1 }; s.wave.p = wavePair(s, -1); }
+      if (tw.includes('swap')) { s.swap = { every: 7, n: 7, pair: null }; }
       s.par = sol.length;
-      if (q.mode === 'moves') s.cap = Math.ceil(s.par * q.slack) + 1;
-      if (q.mode === 'time') s.time = Math.round(s.par * (3.5 - .6 * Math.min(1, l / 40)) + 22);
+      if (q.mode === 'moves') s.cap = Math.ceil(s.par * q.slack) + 1 + extra(goal, tw, s.par);
+      if (q.mode === 'time') s.time = Math.round((s.par + extra(goal, tw, s.par)) * (3.5 - .6 * Math.min(1, l / 40)) + 22);
       return s;
     }
     throw new Error('Bölüm kurulamadı ' + l);
@@ -142,7 +179,7 @@ const Engine = (() => {
         const c = f[Math.floor(r() * f.length)], t = (c.layers[0].find(x => x.t !== J) || {}).t; let need = [0, 1, 2].filter(i => c.layers[0][i].t !== t);
         n.cells.forEach(d => d !== c && d.layers.forEach(L => L.forEach((x, i) => { if (need.length && x && x.t === t) { const j = need.pop(); L[i] = c.layers[0][j]; c.layers[0][j] = x; } })));
       }
-      last = n; const u = clone(n); settle(u); if (!count(u) || solve(u, 12, k + 1)) return n;
+      last = n; const u = clone(n); settle(u); if (done(u) || solve(u, 12, k + 1)) return n;
     }
     return last;
   }
@@ -152,7 +189,7 @@ const Engine = (() => {
     const t = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; if (!t) return null;
     const got = [];
     for (let d = 0; d < 9 && got.length < 3; d++) for (const pass of [0, 1]) s.cells.forEach(c => { if (!!c.lock === !!pass && c.layers[d]) c.layers[d].forEach((x, i) => { if (x && x.t === t && got.length < 3) { got.push(x); c.layers[d][i] = null; } }); });
-    s.matches++; const ev = [{ k: 'match', c: -1, items: got }];
+    s.matches++; need(s, t); const ev = [{ k: 'match', c: -1, items: got, hot: got.filter(x => x.hot > 0).length }];
     s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } o.layers = o.layers.filter((L, i) => i === 0 || L.some(Boolean)); });
     return ev.concat(settle(s));
   }
@@ -170,6 +207,6 @@ const Engine = (() => {
     s.cells.forEach((c, ci) => { if (!c.lock) { const f = front(c), a = f.filter(x => x && x.t !== J); f.forEach((x, i) => { if (!x) o.push([(a.length === 2 && a[0].t === a[1].t ? 9 : 0) + (c.layers.length > 1 && a.length < 1 ? 5 : 0) + rnd(), ci, i]); }); } });
     o.sort((a, b) => a[0] - b[0]); const id = 9000 + (s.jid = (s.jid || 0) + 1); front(s.cells[o[0][1]])[o[0][2]] = { id, t: J }; return id;
   }
-  return { build, addJoker, smash, move, settle, solve, reshuffle, magnet, empties, count, config, clone };
+  return { met, done, tick, twists, quest, build, addJoker, smash, move, settle, solve, reshuffle, magnet, empties, count, config, clone };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
