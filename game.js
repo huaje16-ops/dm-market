@@ -2,6 +2,7 @@
 const $ = i => document.getElementById(i), im = (n, a = '', c = '') => `<img src="img/${n}.webp" alt="${a}"${c && ` class="${c}"`}>`;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, wait = t => new Promise(r => setTimeout(r, t));
 // ---------- dil: seçim yoksa cihazın dili; metinler $t('Türkçe', 'English') ile yazılır ----------
+const ITCH = 'https://huaje16-ops.itch.io/dukkan-macerasi', OLD = /\.github\.io$/.test(location.hostname); // tek adres itch.io
 const KEY = 'raf-ustasi-1', LANG = (() => { let l; try { l = (JSON.parse(localStorage.getItem(KEY)) || {}).lang; } catch {} return l || (location.hash.match(/^#(tr|en)$/) || [])[1] || (/^tr/i.test(navigator.language || '') ? 'tr' : 'en'); })(), $t = (tr, en) => LANG === 'tr' ? tr : en;
 document.documentElement.lang = LANG;
 if (LANG !== 'tr') {
@@ -188,8 +189,17 @@ async function readCode(x) { const m = /(DM[01])\.([\w-]+)\.([0-9a-z]+)/.exec(St
 function moveDlg() {
   dlg($t('İlerlemeyi taşı', 'Move progress'), `<p>${$t('İlerlemen oynadığın sitede ve tarayıcıda saklanır. Başka linkten ya da telefondan devam etmek için kodu götür.', 'Your progress is kept on this site and browser. Take the code with you to continue from another link or phone.')}</p>`, [[$t('Kodumu al', 'Get my code'), getCode, 'green'], [$t('Kod yapıştır', 'Paste a code'), () => putCode(), 'gold'], [$t('Kapat', 'Close'), close, 'plain']]);
 }
+// eski adres: kaydı olan önce kodunu alır, sonra yeni adrese geçer
+async function moved() {
+  $('load').parentNode.hidden = true; const c = await moveCode();
+  dlg($t('Yeni adresimiz var!', 'We have moved!'), `<p>${$t(`İlerlemen duruyor: <b>bölüm ${S.lvl}, ${S.coins} para</b>. Kodunu kopyala, yeni adreste yapıştır.`, `Your progress is safe: <b>level ${S.lvl}, ${S.coins} coins</b>. Copy your code and paste it at the new address.`)}</p><textarea class="mvc" id="mvc" readonly rows="3">${c}</textarea><p class="how" id="mvi">${$t('Yeni adreste "Daha önce oynadım, ilerlememi getir"e bas. Görünmezse: Ayarlar → İlerlemeyi taşı → Kod yapıştır.', 'At the new address tap "I played before, bring my progress". If you do not see it: Settings → Move progress → Paste a code.')}</p>`, [[$t('1. Kodu kopyala', '1. Copy the code'), () => copyCode(c), 'green'], [$t('2. Yeni adrese git', '2. Go to the new address'), () => { location.href = ITCH; }, 'gold']]);
+}
+async function copyCode(c) {
+  const t = $('mvc'); let ok = false; try { await navigator.clipboard.writeText(c); ok = true; } catch { t.focus(); t.select(); t.setSelectionRange(0, c.length); try { ok = document.execCommand('copy'); } catch {} }
+  $('mvi').textContent = !ok ? $t('Kutudaki yazıya uzun basıp kopyala.', 'Long-press the text in the box to copy it.') : OLD ? $t('Kopyalandı! Şimdi yeni adrese git, "Daha önce oynadım, ilerlememi getir"e basıp yapıştır.', 'Copied! Now go to the new address, tap "I played before, bring my progress" and paste it.') : $t('Kopyalandı! Kendine mesaj olarak atabilirsin.', 'Copied! You can send it to yourself.');
+}
 async function getCode() {
-  const c = await moveCode(); dlg($t('Kodun', 'Your code'), `<p>${$t(`Bölüm ${S.lvl}, ${S.coins} para, ${starSum()} yıldız`, `Level ${S.lvl}, ${S.coins} coins, ${starSum()} stars`)}</p><textarea class="mvc" id="mvc" readonly rows="4">${c}</textarea><p class="how" id="mvi">${$t('Kopyala, diğer linkte Ayarlar → İlerlemeyi taşı → Kod yapıştır.', 'Copy it, then on the other link open Settings → Move progress → Paste a code.')}</p>`, [[$t('Kopyala', 'Copy'), async () => { const t = $('mvc'); let ok = false; try { await navigator.clipboard.writeText(c); ok = true; } catch { t.focus(); t.select(); t.setSelectionRange(0, c.length); try { ok = document.execCommand('copy'); } catch {} } $('mvi').textContent = ok ? $t('Kopyalandı! Kendine mesaj olarak atabilirsin.', 'Copied! You can send it to yourself.') : $t('Kutudaki yazıya uzun basıp kopyala.', 'Long-press the text in the box to copy it.'); }, 'green'], [$t('Kapat', 'Close'), close, 'plain']]);
+  const c = await moveCode(); dlg($t('Kodun', 'Your code'), `<p>${$t(`Bölüm ${S.lvl}, ${S.coins} para, ${starSum()} yıldız`, `Level ${S.lvl}, ${S.coins} coins, ${starSum()} stars`)}</p><textarea class="mvc" id="mvc" readonly rows="4">${c}</textarea><p class="how" id="mvi">${$t('Kopyala, diğer linkte Ayarlar → İlerlemeyi taşı → Kod yapıştır.', 'Copy it, then on the other link open Settings → Move progress → Paste a code.')}</p>`, [[$t('Kopyala', 'Copy'), () => copyCode(c), 'green'], [$t('Kapat', 'Close'), close, 'plain']]);
 }
 function putCode(done) {
   dlg($t('Kod yapıştır', 'Paste a code'), `<p>${$t('Diğer linkten aldığın kodu buraya yapıştır.', 'Paste the code you got on the other link.')}</p><textarea class="mvc" id="mvc" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="DM1…"></textarea><p class="how" id="mvi" style="color:#c4202b"></p>`, [[$t('Devam', 'Continue'), async () => {
@@ -712,6 +722,7 @@ addEventListener('pointerdown', () => Snd.wake(), true); Snd.set(S.snd, S.mus);
   const go = () => S.lvl === 1 && !S.run ? wipe(() => start(1)) : wipe(() => home());
   // ilk açılış: önce dil, sonra zorluk; ikisi de bir kez sorulur
   const askDif = () => { $('load').parentNode.hidden = true; $('lsel').hidden = true; const d = $('dsel'); d.hidden = false; d.innerHTML = `<h2>${$t('Zorluk seç', 'Choose difficulty')}<br><small>${$t('Ayarlardan değiştirebilirsin', 'You can change it in Settings')}</small></h2>${DIF.map((q, k) => `<button class="btn ${['green', 'gold', 'red'][k]}" data-d="${k}">${q.n}<small>${q.d}</small></button>`).join('')}<button class="mvl">${$t('Daha önce oynadım, ilerlememi getir', 'I played before, bring my progress')}</button>`; d.querySelector('.mvl').onclick = () => { Snd.tap(); putCode(); }; d.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { Snd.tap(); S.dif = +b.dataset.d; save(); go(); }); };
+  if (OLD) return S.lvl > 1 ? moved() : location.replace(ITCH);
   if (S.lang || S.lvl > 1 || S.run || location.hash.length > 1) return S.dif == null && S.lvl === 1 && !S.run ? askDif() : go();
   $('load').parentNode.hidden = true; $('lsel').hidden = false; $('lsel').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { Snd.tap(); const l = b.dataset.l; S.lang = l; save(); let ok = false; try { ok = JSON.parse(localStorage.getItem(KEY)).lang === l; } catch {} if (l === LANG) return askDif(); if (!ok) location.hash = l; location.reload(); });
 })();

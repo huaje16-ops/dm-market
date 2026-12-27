@@ -2,7 +2,9 @@
 
 Telefonda oynanan market rafı bulmacası. Aynı üç ürünü bir rafa topla, hamlen bitmeden rafları boşalt, marketini büyüt.
 
-Kurulum gerekmez, tarayıcıda açılır. Telefonda tarayıcı menüsünden "Ana ekrana ekle" dersen uygulama gibi durur. İlerleme oynadığın cihazda saklanır.
+Oyna: https://huaje16-ops.itch.io/dukkan-macerasi
+
+Kurulum gerekmez, tarayıcıda açılır. İlerleme oynadığın cihazda saklanır; Ayarlar > İlerlemeyi taşı ile başka cihaza götürülür.
 
 ## Yayına alma (GitHub Pages)
 
