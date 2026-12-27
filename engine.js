@@ -7,7 +7,9 @@ const Engine = (() => {
   const empties = s => s.cells.reduce((n, c) => n + (c.lock ? 0 : front(c).filter(x => !x).length), 0);
   // Jokerler sayılmaz: gerçek ürünler bitince bölüm biter
   const J = 'joker', count = s => s.cells.reduce((n, c) => n + c.layers.flat().filter(x => x && x.t !== J).length, 0);
-  const near = (a, b) => a >= 0 && (Math.abs(a - b) === 2 || (a ^ 1) === b);
+  // Rafın göz sayısı: 3, dörtlü bölümlerde 4. Dörtlü bölümde raflar tek sütundur, komşu = üstteki ve alttaki raf.
+  const size = s => s.n || 3, range = n => Array.from({ length: n }, (_, i) => i), none = s => Array(size(s)).fill(null);
+  const near = (a, b, s) => a >= 0 && (s && s.n === 4 ? Math.abs(a - b) === 1 : Math.abs(a - b) === 2 || (a ^ 1) === b);
   // Bölüm ne zaman biter: raflar boşalınca ya da sipariş tamamlanınca (müşteri görevini ekran sayar)
   const met = s => !!(s.goal && s.goal.need && Object.values(s.goal.need).every(n => n <= 0)), done = s => !count(s) || met(s);
   const need = (s, t) => { if (s.goal && s.goal.need && s.goal.need[t] > 0) s.goal.need[t]--; };
@@ -30,8 +32,8 @@ const Engine = (() => {
         const real = f.filter(x => x && x.t !== J);
         if (f.every(Boolean) && real.length && real.every(x => x.t === real[0].t)) {
           const m = { k: 'match', c: ci, items: f.slice(), extra: [] }; ev.push(m);
-          c.layers[0] = [null, null, null]; s.matches++; need(s, real[0].t); m.hot = f.filter(x => x.hot > 0).length; if (real.length < 3) m.extra = pull(s, real[0].t, 3 - real.length);
-          s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } else { if (o.dark && (near(ci, oi) || oi === ci)) { o.dark = 0; ev.push({ k: 'lit', c: oi }); } front(o).forEach(x => { if (x && x.box && near(ci, oi)) { x.box = 0; ev.push({ k: 'open', item: x }); } if (x && x.ice) { x.ice = s.frost && near(ci, oi) ? 0 : x.ice - 1; ev.push({ k: x.ice ? 'crack' : 'thaw', item: x }); } }); } });
+          c.layers[0] = none(s); s.matches++; need(s, real[0].t); m.hot = f.filter(x => x.hot > 0).length; if (real.length < size(s)) m.extra = pull(s, real[0].t, size(s) - real.length);
+          s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } else { if (o.dark && (near(ci, oi, s) || oi === ci)) { o.dark = 0; ev.push({ k: 'lit', c: oi }); } front(o).forEach(x => { if (x && x.box && near(ci, oi, s)) { x.box = 0; ev.push({ k: 'open', item: x }); } if (x && x.ice) { x.ice = s.frost && near(ci, oi, s) ? 0 : x.ice - 1; ev.push({ k: x.ice ? 'crack' : 'thaw', item: x }); } }); } });
           again = true;
         }
         while (c.layers.length > 1 && front(c).every(x => !x)) { c.layers.shift(); again = true; }
@@ -79,9 +81,9 @@ const Engine = (() => {
       s.cells.forEach((c, ci) => {
         if (c.lock) return; const f = front(c), out = E - f.filter(x => !x).length;
         const stuck = f.some(x => x && (x.ice || x.box)), boxed = f.some(x => x && x.box);
-        for (const t in vis) if (t !== J && vis[t] + f.filter(x => x && (x.ice || x.box) && x.t === t).length >= 3 && !f.some(x => x && (x.ice || x.box) && x.t !== t)) {
+        for (const t in vis) if (t !== J && vis[t] + f.filter(x => x && (x.ice || x.box) && x.t === t).length >= size(s) && !f.some(x => x && (x.ice || x.box) && x.t !== t)) {
           const have = f.filter(x => x && x.t === t).length, oth = f.filter(x => x && x.t !== t).length;
-          if (oth <= out) opt.push([3 - have + oth + r() * 1.5 - (c.layers.length > 1 ? .5 : 0) + (boxed ? 7 : 0) - (s.goal && s.goal.need && s.goal.need[t] > 0 ? 2.5 : 0) - (s.cells.some((o, k) => near(ci, k) && !o.lock && front(o).some(x => x && x.box)) ? 1 : 0), ci, t]);
+          if (oth <= out) opt.push([size(s) - have + oth + r() * 1.5 - (c.layers.length > 1 ? .5 : 0) + (boxed ? 7 : 0) - (s.goal && s.goal.need && s.goal.need[t] > 0 ? 2.5 : 0) - (s.cells.some((o, k) => near(ci, k, s) && !o.lock && front(o).some(x => x && x.box)) ? 1 : 0), ci, t]);
         }
         const n = f.filter(Boolean).length;
         if (!stuck && c.layers.length > 1 && n <= out) opt.push([n + 3 + r() * 2, ci, null]);
@@ -89,7 +91,7 @@ const Engine = (() => {
       if (!opt.length) return null;
       opt.sort((a, b) => a[0] - b[0]); const [, ci, t] = opt[0], m0 = s.matches, d0 = s.cells[ci].layers.length;
       let ok = true, g = 0;
-      while (ok && g++ < 12 && s.matches === m0 && s.cells[ci].layers.length === d0) {
+      while (ok && g++ < 14 && s.matches === m0 && s.cells[ci].layers.length === d0) {
         if (dump(ci, t)) continue;
         if (t === null) { ok = false; break; }
         let hit = false;
@@ -125,6 +127,8 @@ const Engine = (() => {
   function twists(l) { const z = Math.floor((l - 1) / 10) % 10, i = (l - 1) % 10; return l > 60 ? DUO[z] : i === 5 ? [] : OWN[z]; }
   // Görev türü: '' rafları boşalt, 'ord' sipariş topla, 'cus' müşteri sevindir, 'big' mekânın büyük siparişi
   function quest(l) { const i = (l - 1) % 10; return l === 9 ? 'ord' : l < 10 ? '' : i === 9 ? 'big' : i === 2 || i === 8 ? 'ord' : i === 6 ? 'cus' : ''; }
+  // Dörtlü bölümler: 14'ten sonra her mekânın 4. ve 8. bölümü
+  const quad = l => l > 13 && (l % 10 === 4 || l % 10 === 8);
   // Bir bölümde ya hamle sınırı ya süre vardır, ikisi birden olmaz.
   function config(l) {
     // Hamle payı bölüm 3'te geniş başlar, 50'ye kadar her bölüm biraz daralır.
@@ -133,41 +137,44 @@ const Engine = (() => {
     const T = { 1: [4, 3, 3, 0, 0, 0], 2: [6, 6, 5, 0, 0, 0], 3: [6, 8, 6, 0, 0, 0], 4: [6, 10, 7, 1, 0, 0], 5: [8, 12, 7, 2, 0, 0], 6: [8, 13, 8, 1, 1, 0], 7: [8, 13, 8, 1, 0, 0], 8: [8, 14, 8, 2, 1, 0] }[l];
     if (T) return { cells: T[0], triples: T[1], kinds: T[2], box: T[3], locks: T[4], ice: T[5], mode: l < 3 ? '' : l === 7 ? 'time' : 'moves', slack: pay };
     const w = l % 5 === 0 ? 1 : l % 5 === 1 ? -1 : 0, g = Math.min(1, (l - 8) / 45), t = l % 4 === 3 && w <= 0; // her 5. bölüm zor, ardından nefes
-    const cells = l < 11 ? 8 : l < 17 ? 10 : 12;
-    return { cells, triples: Math.round(cells * (1.8 + g * .85 + w * .2)), kinds: Math.min(20, Math.round(cells * .95 + g * 6 + w + g2)), box: Math.max(1, Math.round(1.7 + g * 4.5 + w + g2 * 2)), locks: Math.max(0, Math.round(1 + g * 2.3 + w * .6)), ice: Math.max(l === 9 ? 2 : 0, Math.round(1.6 + g * 3.5 + w)), mode: t && quest(l) !== 'big' ? 'time' : 'moves', slack: pay - .04 * w, hard: w > 0 };
+    // İki numaralı bölümlerde (61+) kutu, kepenk ve buz azalır: aynı anda ekranda az şey olsun.
+    const duo = l > 60 ? 1 : 0, slack = pay - .04 * w;
+    if (quad(l)) return { n: 4, cells: 6, triples: Math.round(8 + g * 2 + g2), kinds: Math.round(5 + g + g2), box: 1, locks: g > .5 ? 1 : 0, ice: 1, mode: 'moves', slack, hard: false };
+    const cells = l < 21 ? 8 : 10;
+    return { cells, triples: Math.round(cells * (1.6 + g * .3 + w * .1 + g2 * .1)), kinds: Math.round(cells * .8 + g * 2.5 + w * .6 + g2), box: Math.max(1, Math.round(1.5 + g * 1.5 + w * .6 - duo)), locks: Math.max(0, Math.round(1 + g * .9 + w * .5)), ice: Math.max(l === 9 ? 2 : 0, Math.round(1.2 + g * 1.3 + w * .5 - duo)), mode: t && quest(l) !== 'big' ? 'time' : 'moves', slack, hard: w > 0 };
   }
   // görevli ve numaralı bölümlerde oyuncunun ek hamle payı (oyuncu simülasyonuyla ayarlandı)
   const extra = (goal, tw, par) => Math.round((goal === 'ord' || goal === 'big' ? par * .32 + 3 : 0) + (tw.includes('dark') ? par * .06 : 0) + (tw.includes('swap') ? par * .1 : 0) + (tw.includes('wave') ? 1 : 0));
   function build(l, pool, own = []) {
     const q = config(l), tw = twists(l), goal = quest(l), order = goal === 'ord' || goal === 'big';
-    if (order) q.kinds = Math.max(6, Math.round(q.kinds * .72)); if (tw.includes('frost')) q.ice += 3;
+    if (order) q.kinds = Math.max(6, Math.round(q.kinds * .72)); if (tw.includes('frost')) q.ice += 2; const N = q.n || 3;
     if (l === 1) { let id = 0; const [a, b, c] = pool, I = t => t && { id: id++, t };
       return { level: 1, cells: [[a, a, 0], [b, b, a], [c, c, b], [0, 0, c]].map(f => ({ lock: 0, layers: [f.map(t => I(t) || null)] })), matches: 0, moves: 0, cap: null, time: null, total: 3, par: 3 }; }
     for (let at = 0; at < 400; at++) {
-      const r = rng(l * 7919 + at * 104729), kinds = own.concat(shuffle(pool.slice(), r)).slice(0, Math.max(q.kinds, own.length + 3)), bag = [];
-      for (let i = 0; i < q.triples; i++) for (let k = 0; k < 3; k++) bag.push({ t: kinds[i % kinds.length] });
+      const r = rng(l * 7919 + at * 104729), mine = N === 4 ? shuffle(own.slice(), r).slice(0, 3) : own, kinds = mine.concat(shuffle(pool.filter(x => !mine.includes(x)), r)).slice(0, Math.max(q.kinds, mine.length + 2)), bag = [];
+      for (let i = 0; i < q.triples; i++) for (let k = 0; k < N; k++) bag.push({ t: kinds[i % kinds.length] });
       shuffle(bag, r); bag.forEach((x, i) => { x.id = i; });
-      const e = Math.max(3, Math.round(q.cells * (at > 150 ? .75 : l < 12 ? .55 : .5))), F = Math.min(bag.length, q.cells * 3 - e);
-      const cells = Array.from({ length: q.cells }, () => ({ lock: 0, layers: [[null, null, null]] }));
-      const pos = []; cells.forEach((c, ci) => [0, 1, 2].forEach(i => pos.push([ci, i])));
+      const e = Math.max(3, Math.round(q.cells * (at > 150 ? .75 : l < 12 ? .55 : .5))), F = Math.min(bag.length, q.cells * N - e);
+      const cells = Array.from({ length: q.cells }, () => ({ lock: 0, layers: [Array(N).fill(null)] }));
+      const pos = []; cells.forEach((c, ci) => range(N).forEach(i => pos.push([ci, i])));
       shuffle(pos, r).slice(0, F).forEach(([ci, i]) => cells[ci].layers[0][i] = bag.pop());
       while (bag.length) { const m = Math.min(...cells.map(c => c.layers.length)), o = cells.filter(c => c.layers.length === m), c = o[Math.floor(r() * o.length)];
-        const n = Math.min(bag.length, r() < .55 ? 3 : 2), L = [null, null, null]; shuffle([0, 1, 2], r).slice(0, n).forEach(i => L[i] = bag.pop()); c.layers.push(L); }
-      if (cells.some(c => c.layers.some(L => L[0] && L[1] && L[2] && L[0].t === L[1].t && L[1].t === L[2].t))) continue;
+        const n = Math.min(bag.length, r() < .55 ? N : N - 1), L = Array(N).fill(null); shuffle(range(N), r).slice(0, n).forEach(i => L[i] = bag.pop()); c.layers.push(L); }
+      if (cells.some(c => c.layers.some(L => L.every(x => x && x.t === (L[0] || {}).t)))) continue;
       cells.forEach(c => { while (c.layers.length > 1 && c.layers[0].every(x => !x)) c.layers.shift(); });
       shuffle(cells.filter(c => c.layers[0].every(Boolean)), r).slice(0, q.locks).forEach((c, i) => c.lock = 2 + i);
       // Buzlu ürün: üstündeki sayı kadar üçlü toplanana dek yerinden oynamaz
       const op = cells.filter(c => !c.lock).flatMap(c => c.layers[0].filter(Boolean)); shuffle(op, r).slice(0, q.ice).forEach((x, i) => x.ice = tw.includes('frost') ? 2 + i % 3 : 1 + i % 3);
       // Sürpriz kutu: komşu rafta üçlü yapılınca açılır
       const bx = cells.filter(c => !c.lock).flatMap(c => c.layers.slice(0, 3).flat().filter(x => x && !x.ice)); shuffle(bx, r).slice(0, q.box).forEach(x => x.box = 1);
-      const s = { level: l, cells, matches: 0, moves: 0, cap: null, time: null, total: q.triples, hard: !!q.hard };
+      const s = { level: l, n: N, cells, matches: 0, moves: 0, cap: null, time: null, total: q.triples, hard: !!q.hard };
       if (order) { const by = {}; cells.forEach(c => c.layers.forEach((L, d) => L.forEach(x => { if (x) { const b = by[x.t] = by[x.t] || [0, 0]; b[0]++; b[1] = Math.max(b[1], c.lock ? d + 2 : d); } })));
         // yakındaki ürünlerden istenir: en dibe gömülü ürün siparişe girmez
-        const c = shuffle(Object.keys(by), r).sort((a, b) => by[a][1] - by[b][1]), n = goal === 'big' ? 5 : 3 + (l > 30 ? 1 : 0), needs = {}; c.slice(0, n).forEach((t, i) => needs[t] = Math.min(by[t][0] / 3, goal === 'big' || i < 2 ? 2 : 1)); s.goal = { k: goal, need: needs }; }
+        const c = shuffle(Object.keys(by), r).sort((a, b) => by[a][1] - by[b][1]), n = goal === 'big' ? 5 : 3 + (l > 30 ? 1 : 0), needs = {}; c.slice(0, n).forEach((t, i) => needs[t] = Math.min(by[t][0] / N, goal === 'big' || i < 2 ? 2 : 1)); s.goal = { k: goal, need: needs }; }
       if (goal === 'cus') s.goal = { k: 'cus', n: Math.min(10, 6 + Math.floor(l / 15)) };
       if (tw.includes('frost')) s.frost = 1;
-      if (tw.includes('hot')) { s.hot = 1; const o = cells.filter(c => !c.lock).flatMap(c => c.layers[0].filter(x => x && !x.ice && !x.box)); shuffle(o, r).slice(0, 4).forEach((x, i) => x.hot = 10 + i * 3); }
-      if (tw.includes('dark')) shuffle(cells.filter(c => !c.lock && c.layers[0].some(Boolean)), r).slice(0, l > 60 ? 2 : 3).forEach(c => c.dark = 1);
+      if (tw.includes('hot')) { s.hot = 1; const o = cells.filter(c => !c.lock).flatMap(c => c.layers[0].filter(x => x && !x.ice && !x.box)); shuffle(o, r).slice(0, 3).forEach((x, i) => x.hot = 10 + i * 3); }
+      if (tw.includes('dark')) shuffle(cells.filter(c => !c.lock && c.layers[0].some(Boolean)), r).slice(0, N === 4 ? 1 : 2).forEach(c => c.dark = 1);
       const sol = solve(s, 50, at + 1); if (!sol) continue;
       // tek bir şanslı yola bağlı bölümleri ele: farklı oynayışların çoğu da bitebilmeli
       let ok = 0; for (let k = 0; k < 10; k++) if (playout(s, rng(k * 31 + at), 400)) ok++; if (ok < 7 && at < 300) continue;
@@ -190,7 +197,7 @@ const Engine = (() => {
       shuffle(I, r); P.forEach(([c, L, i], j) => n.cells[c].layers[L][i] = I[j]);
       const f = n.cells.filter(c => !c.lock && c.layers[0].every(Boolean));
       if (f.length && empties(n) < 4) {
-        const c = f[Math.floor(r() * f.length)], t = (c.layers[0].find(x => x.t !== J) || {}).t; let need = [0, 1, 2].filter(i => c.layers[0][i].t !== t);
+        const c = f[Math.floor(r() * f.length)], t = (c.layers[0].find(x => x.t !== J) || {}).t; let need = range(size(n)).filter(i => c.layers[0][i].t !== t);
         n.cells.forEach(d => d !== c && d.layers.forEach(L => L.forEach((x, i) => { if (need.length && x && x.t === t) { const j = need.pop(); L[i] = c.layers[0][j]; c.layers[0][j] = x; } })));
       }
       last = n; const u = clone(n); settle(u); if (done(u) || solve(u, 12, k + 1)) return n;
@@ -202,7 +209,7 @@ const Engine = (() => {
     const v = {}; s.cells.forEach(c => { if (!c.lock) front(c).forEach(x => { if (x && !x.box && x.t !== J) v[x.t] = (v[x.t] || 0) + 1; }); });
     const t = Object.keys(v).sort((a, b) => v[b] - v[a])[0]; if (!t) return null;
     const got = [];
-    for (let d = 0; d < 9 && got.length < 3; d++) for (const pass of [0, 1]) s.cells.forEach(c => { if (!!c.lock === !!pass && c.layers[d]) c.layers[d].forEach((x, i) => { if (x && x.t === t && got.length < 3) { got.push(x); c.layers[d][i] = null; } }); });
+    for (let d = 0; d < 9 && got.length < size(s); d++) for (const pass of [0, 1]) s.cells.forEach(c => { if (!!c.lock === !!pass && c.layers[d]) c.layers[d].forEach((x, i) => { if (x && x.t === t && got.length < size(s)) { got.push(x); c.layers[d][i] = null; } }); });
     s.matches++; need(s, t); const ev = [{ k: 'match', c: -1, items: got, hot: got.filter(x => x.hot > 0).length }];
     s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } o.layers = o.layers.filter((L, i) => i === 0 || L.some(Boolean)); });
     return ev.concat(settle(s));
@@ -218,9 +225,9 @@ const Engine = (() => {
   // Jokeri boş bir yere koyar; yer yoksa false döner, sonraki hamlede yeniden denenir.
   function addJoker(s, rnd = Math.random) {
     if (empties(s) < 2) return false; const o = [];
-    s.cells.forEach((c, ci) => { if (!c.lock) { const f = front(c), a = f.filter(x => x && x.t !== J); f.forEach((x, i) => { if (!x) o.push([(a.length === 2 && a[0].t === a[1].t ? 9 : 0) + (c.layers.length > 1 && a.length < 1 ? 5 : 0) + rnd(), ci, i]); }); } });
+    s.cells.forEach((c, ci) => { if (!c.lock) { const f = front(c), a = f.filter(x => x && x.t !== J); f.forEach((x, i) => { if (!x) o.push([(a.length === size(s) - 1 && a.every(x => x.t === a[0].t) ? 9 : 0) + (c.layers.length > 1 && a.length < 1 ? 5 : 0) + rnd(), ci, i]); }); } });
     o.sort((a, b) => a[0] - b[0]); const id = 9000 + (s.jid = (s.jid || 0) + 1); front(s.cells[o[0][1]])[o[0][2]] = { id, t: J }; return id;
   }
-  return { met, done, tick, twists, quest, build, addJoker, smash, move, settle, solve, reshuffle, magnet, empties, count, config, clone };
+  return { quad, met, done, tick, twists, quest, build, addJoker, smash, move, settle, solve, reshuffle, magnet, empties, count, config, clone };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
