@@ -21,6 +21,14 @@ const Engine = (() => {
     s.cells.forEach(c => { c.layers = c.layers.filter((L, i) => i === 0 || L.some(Boolean)); }); return got;
   }
 
+  // Bomba joker: yanındaki raflardaki buz, kutu ve kepenkleri kırar. Yanında engel yoksa en yakındaki rafa bakar.
+  function blast(s, ci) {
+    const bad = c => c.lock || front(c).some(x => x && (x.ice || x.box)), ev = [], all = s.cells.map((c, i) => i).filter(i => bad(s.cells[i])).sort((a, b) => Math.abs(a - ci) - Math.abs(b - ci));
+    let hit = all.filter(i => i === ci || near(ci, i, s)); if (!hit.length) hit = all.slice(0, 1);
+    hit.forEach(i => { const c = s.cells[i]; if (c.lock) { c.lock = 0; ev.push({ k: 'unlock', c: i }); } else front(c).forEach(x => { if (x && x.box) { x.box = 0; ev.push({ k: 'open', item: x }); } if (x && x.ice) { x.ice = 0; ev.push({ k: 'thaw', item: x }); } }); });
+    return ev;
+  }
+
   // Üçlüleri topla, boşalan rafta arkadaki sırayı öne al. Olay listesi döner.
   function settle(s) {
     const ev = []; let again = true;
@@ -30,9 +38,10 @@ const Engine = (() => {
         if (c.lock) return;
         const f = front(c);
         const real = f.filter(x => x && x.t !== J);
-        if (f.every(Boolean) && real.length && real.every(x => x.t === real[0].t)) {
-          const m = { k: 'match', c: ci, items: f.slice(), extra: [] }; ev.push(m);
-          c.layers[0] = none(s); s.matches++; need(s, real[0].t); m.hot = f.filter(x => x.hot > 0).length; if (real.length < size(s)) m.extra = pull(s, real[0].t, size(s) - real.length);
+        // çift joker iki ürün yerine geçer; diğer jokerler bir ürün sayılır
+        if (real.length && real.every(x => x.t === real[0].t) && f.reduce((n, x) => n + (x ? x.j === 'cift' ? 2 : 1 : 0), 0) >= size(s)) {
+          const at = range(f.length).filter(i => f[i]), js = f.filter(x => x && x.t === J).map(x => x.j || ''), m = { k: 'match', c: ci, at, js, items: at.map(i => f[i]), extra: [] }; ev.push(m);
+          c.layers[0] = none(s); s.matches++; need(s, real[0].t); m.hot = real.filter(x => x.hot > 0).length; if (real.length < size(s)) m.extra = pull(s, real[0].t, size(s) - real.length); if (js.includes('bomba')) ev.push({ k: 'boom', c: ci }, ...blast(s, ci));
           s.cells.forEach((o, oi) => { if (o.lock) { o.lock--; if (!o.lock) ev.push({ k: 'unlock', c: oi }); } else { if (o.dark && (near(ci, oi, s) || oi === ci)) { o.dark = 0; ev.push({ k: 'lit', c: oi }); } front(o).forEach(x => { if (x && x.box && near(ci, oi, s)) { x.box = 0; ev.push({ k: 'open', item: x }); } if (x && x.ice) { x.ice = s.frost && near(ci, oi, s) ? 0 : x.ice - 1; ev.push({ k: x.ice ? 'crack' : 'thaw', item: x }); } }); } });
           again = true;
         }
@@ -132,7 +141,7 @@ const Engine = (() => {
   // Bir bölümde ya hamle sınırı ya süre vardır, ikisi birden olmaz.
   function config(l) {
     // Hamle payı bölüm 3'te geniş başlar, 50'ye kadar her bölüm biraz daralır.
-    const k = Math.min(1, Math.max(0, l - 3) / 50), g2 = Math.min(1, Math.max(0, l - 60) / 40), pay = 1.5 - .17 * k - .03 * g2; // 61-100 arası hafifçe zorlaşır
+    const k = Math.min(1, Math.max(0, l - 3) / 50), g2 = Math.min(1, Math.max(0, l - 60) / 40), pay = 1.5 - .17 * k - .07 * g2 - (l > 75 ? .04 : 0); // 61-100 arası hafifçe zorlaşır
     //          raf, üçlü, çeşit, kutu, kepenk, buz
     const T = { 1: [4, 3, 3, 0, 0, 0], 2: [6, 6, 5, 0, 0, 0], 3: [6, 8, 6, 0, 0, 0], 4: [6, 10, 7, 1, 0, 0], 5: [8, 12, 7, 2, 0, 0], 6: [8, 13, 8, 1, 1, 0], 7: [8, 13, 8, 1, 0, 0], 8: [8, 14, 8, 2, 1, 0] }[l];
     if (T) return { cells: T[0], triples: T[1], kinds: T[2], box: T[3], locks: T[4], ice: T[5], mode: l < 3 ? '' : l === 7 ? 'time' : 'moves', slack: pay };
@@ -182,7 +191,7 @@ const Engine = (() => {
       if (tw.includes('swap')) { s.swap = { every: 7, n: 7, pair: null }; }
       s.par = sol.length;
       if (q.mode === 'moves') s.cap = Math.ceil(s.par * q.slack) + 1 + extra(goal, tw, s.par);
-      if (s.cap && l > 10) { const m = Array.from({ length: 9 }, (_, i) => trial(s, i * 613 + l)).sort((a, b) => a - b)[4]; if (m < 400) s.cap = Math.min(s.cap + 14, Math.max(s.cap, m)); }
+      if (s.cap && l > 10) { const m = Array.from({ length: 9 }, (_, i) => trial(s, i * 613 + l)).sort((a, b) => a - b)[l > 60 && l < 101 ? 3 : 4]; if (m < 400) s.cap = Math.min(s.cap + 14, Math.max(s.cap, m)); }
       if (q.mode === 'time') s.time = Math.round((s.par + extra(goal, tw, s.par)) * (3.5 - .6 * Math.min(1, l / 40)) + 22);
       return s;
     }
@@ -223,11 +232,11 @@ const Engine = (() => {
     return null;
   }
   // Jokeri boş bir yere koyar; yer yoksa false döner, sonraki hamlede yeniden denenir.
-  function addJoker(s, rnd = Math.random) {
+  function addJoker(s, rnd = Math.random, j = '') {
     if (empties(s) < 2) return false; const o = [];
-    s.cells.forEach((c, ci) => { if (!c.lock) { const f = front(c), a = f.filter(x => x && x.t !== J); f.forEach((x, i) => { if (!x) o.push([(a.length === size(s) - 1 && a.every(x => x.t === a[0].t) ? 9 : 0) + (c.layers.length > 1 && a.length < 1 ? 5 : 0) + rnd(), ci, i]); }); } });
-    o.sort((a, b) => a[0] - b[0]); const id = 9000 + (s.jid = (s.jid || 0) + 1); front(s.cells[o[0][1]])[o[0][2]] = { id, t: J }; return id;
+    s.cells.forEach((c, ci) => { if (!c.lock) { const f = front(c), a = f.filter(x => x && x.t !== J); f.forEach((x, i) => { if (!x) o.push([(a.length === f.filter(Boolean).length && a.length === size(s) - (j === 'cift' ? 2 : 1) && a.every(x => x.t === a[0].t && !x.ice && !x.box) ? 9 : 0) + (c.layers.length > 1 && a.length < 1 ? 5 : 0) + rnd(), ci, i]); }); } });
+    o.sort((a, b) => a[0] - b[0]); const id = 9000 + (s.jid = (s.jid || 0) + 1); front(s.cells[o[0][1]])[o[0][2]] = j ? { id, t: J, j } : { id, t: J }; return id;
   }
-  return { quad, met, done, tick, twists, quest, build, addJoker, smash, move, settle, solve, reshuffle, magnet, empties, count, config, clone };
+  return { J, quad, met, done, tick, twists, quest, build, addJoker, smash, move, settle, solve, reshuffle, magnet, empties, count, config, clone };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
