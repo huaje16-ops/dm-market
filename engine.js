@@ -107,21 +107,34 @@ const Engine = (() => {
     return best;
   }
 
-  // Mekânın numarası. 61'den sonra (Usta Turu) iki numara birden gelir.
-  const OWN = [[], ['hot'], ['wave'], ['frost'], ['dark'], ['swap']], DUO = [['hot', 'dark'], ['hot', 'wave'], ['wave', 'swap'], ['frost', 'dark'], ['dark', 'swap'], ['swap', 'frost']];
-  function twists(l) { const z = Math.floor((l - 1) / 10) % 6, i = (l - 1) % 10; return l > 60 ? DUO[z] : i === 5 ? [] : OWN[z]; }
+  // Arada bir boşa hamle yapan ortalama oyuncu: bölümü kaç hamlede bitirir? Hamle sınırı buna göre dar kaçmaz.
+  function trial(s0, seed) {
+    const s = clone(s0), r = rng(seed); let mv = 0, gap = 9, cb = 0, jk = 0, won = 0, plan = null;
+    const eat = ev => ev.forEach(e => { if (e.k === 'match') { cb = gap <= 3 ? cb + 1 : 1; gap = 0; if (cb >= 4 && (cb - 4) % 6 === 0 && ++won <= 3) jk++; } });
+    while (!done(s) && mv++ < 300) {
+      let m; const o = [];
+      if (r() < .16 && empties(s) > 2) s.cells.forEach((c, a) => !c.lock && front(c).forEach((x, i) => { if (x && !x.ice && !x.box) s.cells.forEach((d, b) => { if (b !== a && !d.lock) front(d).forEach((y, j) => { if (!y) o.push([a, i, b, j]); }); }); }));
+      if (o.length) { m = o[Math.floor(r() * o.length)]; plan = null; } else { if (!plan || !plan.length) { plan = solve(s, 1, mv * 77 + seed) || solve(s, 8, mv + seed); if (!plan) return 400; plan = plan.slice(0, 5); } m = plan.shift(); }
+      const ev = move(s, ...m); if (!ev) { if (plan) { plan = null; continue; } return 400; } gap++; eat(ev); if (!done(s)) { const t = tick(s); if (t.length) { plan = null; eat(t); } } if (jk && !done(s) && addJoker(s, r)) { jk--; plan = null; eat(settle(s)); }
+    }
+    return done(s) ? s.moves : 400;
+  }
+
+  // Mekânın numarası. 61'den sonra iki numara birden gelir; 100'den sonra Usta Turu başlar.
+  const OWN = [[], ['hot'], ['wave'], ['frost'], ['dark'], ['swap']], DUO = [['hot', 'dark'], ['hot', 'wave'], ['wave', 'swap'], ['frost', 'dark'], ['dark', 'swap'], ['swap', 'frost'], ['hot', 'swap'], ['wave', 'swap'], ['wave', 'dark'], ['hot', 'dark']];
+  function twists(l) { const z = Math.floor((l - 1) / 10) % 10, i = (l - 1) % 10; return l > 60 ? DUO[z] : i === 5 ? [] : OWN[z]; }
   // Görev türü: '' rafları boşalt, 'ord' sipariş topla, 'cus' müşteri sevindir, 'big' mekânın büyük siparişi
   function quest(l) { const i = (l - 1) % 10; return l === 9 ? 'ord' : l < 10 ? '' : i === 9 ? 'big' : i === 2 || i === 8 ? 'ord' : i === 6 ? 'cus' : ''; }
   // Bir bölümde ya hamle sınırı ya süre vardır, ikisi birden olmaz.
   function config(l) {
     // Hamle payı bölüm 3'te geniş başlar, 50'ye kadar her bölüm biraz daralır.
-    const k = Math.min(1, Math.max(0, l - 3) / 50), pay = 1.5 - .17 * k;
+    const k = Math.min(1, Math.max(0, l - 3) / 50), g2 = Math.min(1, Math.max(0, l - 60) / 40), pay = 1.5 - .17 * k - .03 * g2; // 61-100 arası hafifçe zorlaşır
     //          raf, üçlü, çeşit, kutu, kepenk, buz
     const T = { 1: [4, 3, 3, 0, 0, 0], 2: [6, 6, 5, 0, 0, 0], 3: [6, 8, 6, 0, 0, 0], 4: [6, 10, 7, 1, 0, 0], 5: [8, 12, 7, 2, 0, 0], 6: [8, 13, 8, 1, 1, 0], 7: [8, 13, 8, 1, 0, 0], 8: [8, 14, 8, 2, 1, 0] }[l];
     if (T) return { cells: T[0], triples: T[1], kinds: T[2], box: T[3], locks: T[4], ice: T[5], mode: l < 3 ? '' : l === 7 ? 'time' : 'moves', slack: pay };
     const w = l % 5 === 0 ? 1 : l % 5 === 1 ? -1 : 0, g = Math.min(1, (l - 8) / 45), t = l % 4 === 3 && w <= 0; // her 5. bölüm zor, ardından nefes
     const cells = l < 11 ? 8 : l < 17 ? 10 : 12;
-    return { cells, triples: Math.round(cells * (1.8 + g * .85 + w * .2)), kinds: Math.min(20, Math.round(cells * .95 + g * 6 + w)), box: Math.max(1, Math.round(1.7 + g * 4.5 + w)), locks: Math.max(0, Math.round(1 + g * 2.3 + w * .6)), ice: Math.max(l === 9 ? 2 : 0, Math.round(1.6 + g * 3.5 + w)), mode: t && quest(l) !== 'big' ? 'time' : 'moves', slack: pay - .04 * w, hard: w > 0 };
+    return { cells, triples: Math.round(cells * (1.8 + g * .85 + w * .2)), kinds: Math.min(20, Math.round(cells * .95 + g * 6 + w + g2)), box: Math.max(1, Math.round(1.7 + g * 4.5 + w + g2 * 2)), locks: Math.max(0, Math.round(1 + g * 2.3 + w * .6)), ice: Math.max(l === 9 ? 2 : 0, Math.round(1.6 + g * 3.5 + w)), mode: t && quest(l) !== 'big' ? 'time' : 'moves', slack: pay - .04 * w, hard: w > 0 };
   }
   // görevli ve numaralı bölümlerde oyuncunun ek hamle payı (oyuncu simülasyonuyla ayarlandı)
   const extra = (goal, tw, par) => Math.round((goal === 'ord' || goal === 'big' ? par * .32 + 3 : 0) + (tw.includes('dark') ? par * .06 : 0) + (tw.includes('swap') ? par * .1 : 0) + (tw.includes('wave') ? 1 : 0));
@@ -162,6 +175,7 @@ const Engine = (() => {
       if (tw.includes('swap')) { s.swap = { every: 7, n: 7, pair: null }; }
       s.par = sol.length;
       if (q.mode === 'moves') s.cap = Math.ceil(s.par * q.slack) + 1 + extra(goal, tw, s.par);
+      if (s.cap && l > 10) { const m = Array.from({ length: 9 }, (_, i) => trial(s, i * 613 + l)).sort((a, b) => a - b)[4]; if (m < 400) s.cap = Math.min(s.cap + 14, Math.max(s.cap, m)); }
       if (q.mode === 'time') s.time = Math.round((s.par + extra(goal, tw, s.par)) * (3.5 - .6 * Math.min(1, l / 40)) + 22);
       return s;
     }
